@@ -1,0 +1,22 @@
+:root {
+  --paper: #F2F5F6;
+  --ink: #12222F;
+  --sea: #1F5C7A;
+  --sea-soft: #DCE8EE;
+  --meridian: #C98A12;
+  --line: #C9D5DB;
+  --muted: #4A5D6B;
+
+  --font-heading: "Bricolage Grotesque", sans-serif;
+  --font-body: "IBM Plex Sans", sans-serif;
+}
+html {
+  background: var(--paper);
+  color: var(--ink);
+}
+body {
+  font-family: var(--font-body);
+}
+h1 {
+  font-family: var(--font-heading);
+}

@@ -1,12 +1,16 @@
-import { useState } from 'react'
-
 import './App.css'
+import SearchBar from './components/SearchBar'
 
 function App() {
 
   return (
     <>
-      <h1>Hello world!</h1>
+      <main>
+        <h1>LifeAtlas AI</h1>
+        <p>e.g Marie Curie</p>
+      </main>
+      
+      <SearchBar />
     </>
   )
 }

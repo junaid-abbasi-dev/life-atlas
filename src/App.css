@@ -3,3 +3,47 @@
     max-width: 70ch;
     line-height: 1.6;
 }
+.home {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+}
+.prompt {
+    width: min(560px, 80vw);
+    font: inherit;
+    font-size: 1.1rem;
+    padding: 0.9rem 1.1rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: white;
+    color: var(--ink);
+}
+.suggestions {
+    list-style: none;
+    padding: 0;
+    margin: 0.75rem 0 0;
+    width: min(560px, 80vw);
+    text-align: left;
+  }
+  
+  .suggestion {
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    padding: 0.6rem 1rem;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .article {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 48px 24px;
+  }
+  h2 {
+    font-family: var(--font-heading);
+  }

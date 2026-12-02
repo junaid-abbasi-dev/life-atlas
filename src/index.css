@@ -15,6 +15,7 @@ html {
   color: var(--ink);
 }
 body {
+  margin: 0;
   font-family: var(--font-body);
 }
 h1 {

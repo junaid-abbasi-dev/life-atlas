@@ -1,7 +1,17 @@
 import QuickFacts from "./QuickFacts";
 import PageViewsChart from "./PageViewsChart";
+import { fetchSectionText } from "../api/wikipedia";
+import { useState, useEffect } from "react";
 
-function ProfileHeader({ title, description, summary, imageUrl, fullText, born, died, occupations, nationalities, pageviews }) {
+function ProfileHeader({ title, description, summary, imageUrl, fullText, born, died, occupations, nationalities, pageviews, sections }) {
+    const [openId, setOpenId] = useState("")
+    const [sectionText, setSectionText] = useState("")
+
+    useEffect(() => {
+        setOpenId("")
+        setSectionText("")
+    }, [title])
+
     return (
         <>
             {imageUrl && <img src={imageUrl} alt={title}/>}
@@ -21,6 +31,29 @@ function ProfileHeader({ title, description, summary, imageUrl, fullText, born, 
                     <p className="history">{fullText}</p>
                 </>
             )}
+            {sections.map((section) => (
+                <div key={section.id}>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            if (openId === section.id) {
+                                setOpenId("")
+                                setSectionText("")
+                                return
+                            }
+                            fetchSectionText(title, section.id).then((text) => {
+                            setOpenId(section.id)
+                            setSectionText(text)
+                            })
+                        }}
+                        >
+                        {section.title}
+                    </button>
+                    {openId === section.id && (
+                        <p className="history">{sectionText}</p>
+                    )}
+                </div>
+            ))}
         </>
     )
 }

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import './App.css'
 import SearchBar from './components/SearchBar'
 import ProfileHeader from './components/ProfileHeader'
-import { fetchSummary, fetchArticle } from './api/wikipedia.js'
+import { fetchSummary, fetchArticle, fetchSection } from './api/wikipedia.js'
 import fetchFacts from './api/wikidata.js'
 import fetchPageviews from './api/pageviews.js'
 
@@ -18,6 +18,8 @@ function App() {
   const [facts, setFacts] = useState({ born: "", died: "", occupations: [], nationalities: [] })
   // for page views
   const [pageviews, setPageViews] = useState([])
+  // for different sections
+  const [sections, setSections] = useState([])
   
   useEffect(() => {
     if (!selectedTitle) {
@@ -28,6 +30,7 @@ function App() {
       setQid("")
       setFacts({ born: "", died: "", occupations: [], nationalities: [] })
       setPageViews([])
+      setSections([])
       return
     }
 
@@ -52,27 +55,37 @@ function App() {
     fetchPageviews(selectedTitle).then((points) => {
       setPageViews(points)
     })
+    fetchSection(selectedTitle).then((sections) => {
+      setSections(sections)
+    })
   }, [selectedTitle])
   return (
     <>
-      <main>
-        <h1>LifeAtlas AI</h1>
-        <p>Find a person and ask about their life.</p>
-      </main>     
-      <SearchBar onSelect={setSelectedTitle}/>
-      {selectedTitle && (
-        <ProfileHeader
-          title={selectedTitle}
-          description={description}
-          summary={summary}
-          imageUrl={imageUrl}
-          fullText={fullText}
-          born={facts.born}
-          died={facts.died}
-          occupations={facts.occupations}
-          nationalities={facts.nationalities}
-          pageviews={pageviews}
-        />
+      {!selectedTitle ? (
+        <main className="home">
+          <h1>LifeAtlas AI</h1>
+          <p>Find a person and ask about their life.</p>
+          <SearchBar onSelect={setSelectedTitle} />
+        </main>
+        ) : (
+        <>
+          <main className='article'>
+            <SearchBar onSelect={setSelectedTitle} />
+            <ProfileHeader
+              title={selectedTitle}
+              description={description}
+              summary={summary}
+              imageUrl={imageUrl}
+              fullText={fullText}
+              born={facts.born}
+              died={facts.died}
+              occupations={facts.occupations}
+              nationalities={facts.nationalities}
+              pageviews={pageviews}
+              sections={sections}
+            />
+          </main>
+        </>
       )}
     </>
   )

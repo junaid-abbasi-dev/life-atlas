@@ -30,7 +30,6 @@ function SearchBar({ onSelect }) {
                 }
                 const pages = Object.values(data.query.pages)
                 pages.sort((a, b) => a.index - b.index)
-                console.log(pages)
                 setResults(pages)
             })
         return () => {
@@ -43,17 +42,19 @@ function SearchBar({ onSelect }) {
             <form
             onSubmit={(event) => event.preventDefault()}
             >
-                <input 
+                <input
+                className='prompt'
                 type="text" 
                 placeholder="e.g Marie Curie" 
                 value={query} 
                 onChange={(event) => setQuery(event.target.value)} />
             </form>
 
-            <ul>
+            <ul className='suggestions'>
                 {results.map((result) => (
                     <li key={result.pageid}>
-                        <button 
+                        <button
+                        className='suggestion'
                         type='button' 
                         onClick={() => {
                             onSelect(result.title)

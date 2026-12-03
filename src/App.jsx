@@ -102,7 +102,7 @@ function App() {
         <>
           <main className='article'>
           <button type="button" className="home-button" onClick={() => setSelectedTitle("")}>
-            Home
+            Life<span>Atlas</span>
           </button>
             <SearchBar onSelect={setSelectedTitle} />
             <ProfileHeader

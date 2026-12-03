@@ -13,9 +13,9 @@
     background: linear-gradient(
       120deg,
       var(--bg),
-      #1a0000,
+      #6b0a0a,
       var(--panel),
-      #3a0000
+      #a31818
     );
     background-size: 300% 300%;
     animation: drift 18s ease-in-out infinite;

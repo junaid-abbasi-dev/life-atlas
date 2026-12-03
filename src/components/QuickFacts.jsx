@@ -1,9 +1,9 @@
 function QuickFacts({born, died, occupations, nationalities}) {
-    if (!born && !died&& occupations.length === 0 && nationalities.length === 0) {
+    if (!born && !died && occupations.length === 0 && nationalities.length === 0) {
         return null
     }
     return (
-        <dl>
+        <dl className="facts">
             {born && (
                 <>
                     <dt>Born</dt>
@@ -21,8 +21,8 @@ function QuickFacts({born, died, occupations, nationalities}) {
                     <dt>Occupation</dt>
                     <dd>{occupations.join(", ")}</dd>
                 </>
-                )}
-                {nationalities.length > 0 && (
+            )}
+            {nationalities.length > 0 && (
                 <>
                     <dt>Nationality</dt>
                     <dd>{nationalities.join(", ")}</dd>

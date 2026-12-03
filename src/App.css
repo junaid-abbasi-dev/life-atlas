@@ -10,52 +10,316 @@
     justify-content: center;
     align-items: center;
     text-align: center;
+    background: linear-gradient(
+      120deg,
+      var(--bg),
+      #1a0000,
+      var(--panel),
+      #3a0000
+    );
+    background-size: 300% 300%;
+    animation: drift 18s ease-in-out infinite;
+}
+@keyframes drift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.home-card {
+  width: min(640px, calc(100% - 2rem));
+  background: var(--raised);
+  color: var(--ink);
+  padding: 2.5rem 2rem;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+.home-card p {
+  color: var(--muted);
 }
 .prompt {
-    width: min(560px, 80vw);
+    width: 100%;
+    box-sizing: border-box;
     font: inherit;
     font-size: 1.1rem;
     padding: 0.9rem 1.1rem;
     border: 1px solid var(--line);
     border-radius: 999px;
-    background: white;
+    background: var(--field);
     color: var(--ink);
+}
+.prompt::placeholder,
+.ask-input::placeholder {
+  color: var(--muted);
 }
 .suggestions {
     list-style: none;
-    padding: 0;
+    padding: 0.35rem;
     margin: 0.75rem 0 0;
-    width: min(560px, 80vw);
+    width: 100%;
+    box-sizing: border-box;
     text-align: left;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 16px;
   }
   
   .suggestion {
     width: 100%;
     text-align: left;
     font: inherit;
-    padding: 0.6rem 1rem;
+    padding: 0.7rem 0.9rem;
     border: none;
+    border-radius: 12px;
     background: transparent;
     color: var(--ink);
     cursor: pointer;
   }
-  .article {
-    max-width: 680px;
-    margin: 0 auto;
-    padding: 48px 24px;
+  .suggestion:hover {
+    background: #1c2a33;
   }
+  .article {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 48px 24px 7rem;
+    background: var(--panel);
+  }
+
   h2 {
     font-family: var(--font-heading);
+  }
+  .home-button {
+    font: inherit;
+    margin-bottom: 1rem;
+    padding: 0.45rem 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .home-button:hover {
+    border-color: var(--red);
+    color: var(--red);
   }
   .section-button {
     width: 100%;
     text-align: left;
     font-family: var(--font-heading);
-    font-size: 1.25rem;
-    padding: 0.8rem 0;
+    font-size: 1.15rem;
+    padding: 0.9rem 0;
     border: none;
     border-bottom: 1px solid var(--line);
     background: transparent;
     color: var(--ink);
     cursor: pointer;
   }
+  .section-button:hover {
+    color: var(--red);
+  }
+  .article h3 {
+    margin: 2rem 0 0.75rem;
+    font-family: var(--font-heading);
+    font-size: 1.15rem;
+    font-weight: 500;
+  }
+  .article a {
+    color: var(--red);
+  }
+
+.ask-label {
+  display: block;
+  margin-top: 1.5rem;
+}
+.ask-input {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+  font: inherit;
+  font-size: 1rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink);
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+.ask-button {
+  font: inherit;
+  margin-top: 0.6rem;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--red);
+  color: white;
+  cursor: pointer;
+}
+.facts {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: 0.35rem 1rem;
+  margin: 1.5rem 0;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.portrait {
+  max-width: 240px;
+  height: auto;
+  border-radius: 12px;
+}
+.range-button {
+  font: inherit;
+  margin: 0 0.4rem 0.8rem 0;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.range-button[aria-pressed="true"] {
+  background: var(--red);
+  color: white;
+  border-color: var(--red);
+}
+.hero {
+  background: var(--panel);
+  color: var(--ink);
+  padding: 2rem 1.5rem 0;
+}
+.hero-lead {
+  color: var(--red);
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  line-height: 1.05;
+  font-weight: 700;
+  margin: 1.5rem 0;
+}
+.hero-photo {
+  background: var(--red);
+  width: calc(100% + 3rem);
+  margin-top: 1.5rem;
+  margin-left: -1.5rem;
+}
+.hero .portrait {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  border-radius: 0;
+  display: block;
+  filter: grayscale(1);
+  mix-blend-mode: multiply;
+}
+.hero h2 {
+  margin: 0;
+  color: var(--red);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+.hero-summary {
+  margin: 0 0 1.5rem;
+  max-width: 42rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: baseline;
+}
+.hero-years {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--red);
+}
+.ask-dock {
+  position: fixed;
+  z-index: 2;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(720px, calc(100% - 2rem));
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+.ask-bar {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.7rem;
+  background: transparent;
+}
+.ask-bar .ask-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+.ask-bar .ask-input {
+  flex: 1;
+  margin-top: 0;
+  background: var(--field);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.ask-bar .ask-button {
+  margin-top: 0;
+  background: var(--red);
+}
+.answer-window {
+  max-height: 36vh;
+  overflow-y: auto;
+  padding: 0.85rem 1rem 0.25rem;
+  background: transparent;
+  color: var(--ink);
+}
+.chat-close {
+  display: block;
+  margin: 0 0 0.35rem auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.chat-you,
+.chat-atlas {
+  width: fit-content;
+  max-width: 75%;
+  margin: 0.35rem 0;
+  padding: 0.55rem 0.8rem;
+  border-radius: 14px;
+  line-height: 1.45;
+}
+.chat-you {
+  margin-left: auto;
+  background: var(--red);
+  color: white;
+  border-bottom-right-radius: 4px;
+}
+.chat-atlas {
+  margin-right: auto;
+  background: #1c2a33;
+  color: var(--ink);
+  border-bottom-left-radius: 4px;
+}

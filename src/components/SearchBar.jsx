@@ -50,6 +50,7 @@ function SearchBar({ onSelect }) {
                 onChange={(event) => setQuery(event.target.value)} />
             </form>
 
+            {results.length > 0 && (
             <ul className='suggestions'>
                 {results.map((result) => (
                     <li key={result.pageid}>
@@ -65,6 +66,7 @@ function SearchBar({ onSelect }) {
                     </li>
                 ))}
             </ul>
+            )}
         </>
     )
 }

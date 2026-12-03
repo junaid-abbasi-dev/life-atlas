@@ -1,17 +1,19 @@
 :root {
   --paper: #F2F5F6;
-  --ink: #12222F;
-  --sea: #1F5C7A;
-  --sea-soft: #DCE8EE;
-  --meridian: #C98A12;
-  --line: #C9D5DB;
-  --muted: #4A5D6B;
+  --ink: #F2F5F6;
+  --bg: #000000;
+  --panel: #020004;
+  --raised: #0e171e;
+  --field: #070b0e;
+  --red: #CF0000;
+  --line: #2a3a46;
+  --muted: #8aa0ad;
 
   --font-heading: "Bricolage Grotesque", sans-serif;
   --font-body: "IBM Plex Sans", sans-serif;
 }
 html {
-  background: var(--paper);
+  background: var(--bg);
   color: var(--ink);
 }
 body {

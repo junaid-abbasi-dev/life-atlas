@@ -20,6 +20,10 @@ function App() {
   const [pageviews, setPageViews] = useState([])
   // for different sections
   const [sections, setSections] = useState([])
+
+  const [recent, setRecent] = useState(() => {
+    return JSON.parse(localStorage.getItem("lifeatlas.recent") || "[]")
+  })
   
   useEffect(() => {
     if (!selectedTitle) {
@@ -59,17 +63,47 @@ function App() {
       setSections(sections)
     })
   }, [selectedTitle])
+
+  useEffect(() => {
+    if (!selectedTitle) return
+  
+    const saved = JSON.parse(localStorage.getItem("lifeatlas.recent") || "[]")
+    const next = [selectedTitle, ...saved.filter((title) => title !== selectedTitle)].slice(0, 5)
+    localStorage.setItem("lifeatlas.recent", JSON.stringify(next))
+    setRecent(next)
+  }, [selectedTitle])
+
   return (
     <>
       {!selectedTitle ? (
         <main className="home">
-          <h1>LifeAtlas AI</h1>
-          <p>Find a person and ask about their life.</p>
-          <SearchBar onSelect={setSelectedTitle} />
+          <div className="home-card">
+            <h1>LifeAtlas AI</h1>
+            <p>Find a person and ask about their life.</p>
+            <SearchBar onSelect={setSelectedTitle} />
+            {recent.length > 0 && (
+            <ul className="suggestions">
+              {recent.map((title) => (
+                <li key={title}>
+                  <button
+                    type="button"
+                    className="suggestion"
+                    onClick={() => setSelectedTitle(title)}
+                  >
+                    {title}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          </div>
         </main>
         ) : (
         <>
           <main className='article'>
+          <button type="button" className="home-button" onClick={() => setSelectedTitle("")}>
+            Home
+          </button>
             <SearchBar onSelect={setSelectedTitle} />
             <ProfileHeader
               title={selectedTitle}

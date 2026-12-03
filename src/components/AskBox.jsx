@@ -3,7 +3,7 @@ import getEmbedder from "../api/embeddings"
 
 function AskBox({ article }) {
     const [question, setQuestion] = useState("");
-    const [answer, setAnswer] = useState("");
+    const [messages, setMessages] = useState([])
     const stored = useRef({ sentences: [], vectors: null });
 
     useEffect(() => {
@@ -15,7 +15,7 @@ function AskBox({ article }) {
             .filter((sentence) => !sentence.includes("="))
             .slice(0, 40)
         setQuestion("")
-        setAnswer("")
+        setMessages([])
         getEmbedder().then((extractor) => {
             return extractor(sentences, {
               pooling: "mean",
@@ -29,6 +29,12 @@ function AskBox({ article }) {
 
     function handleSubmit(event) {
         event.preventDefault()
+
+        setMessages((current) => [
+            ...current,
+            { from: "you", text: question },
+          ])
+          setQuestion("")
       
         getEmbedder().then((extractor) => {
           return extractor(question, {
@@ -67,7 +73,10 @@ function AskBox({ article }) {
             console.log(matches)
 
             if (matches.length === 0) {
-                setAnswer("I couldn't find that in the article.")
+                setMessages((current) => [
+                    ...current,
+                    { from: "atlas", text: "I couldn't find that in the article." },
+                  ])
                 return
             }
 
@@ -93,27 +102,44 @@ function AskBox({ article }) {
                     }
                 })
 
-                setAnswer(bestScore > 0.3 ? best : "I couldn't find that in the article.")
+                setMessages((current) => [
+                    ...current,
+                    {
+                      from: "atlas",
+                      text: bestScore > 0.3 ? best : "I couldn't find that in the article.",
+                    },
+                  ])
             })
         })
     }
 
     return (
-        <>
-            <h3>Ask about this article</h3>
-            <form action="" onSubmit={handleSubmit}>
-                <label htmlFor="">
-                    Your question
-                    <input 
-                    type="text" 
+        <div className="ask-dock">
+            {messages.length > 0 && (
+            <div className="answer-window">
+                <button type="button" className="chat-close" onClick={() => setMessages([])}>
+                Close
+                </button>
+                {messages.map((message, index) => (
+                <p key={index} className={message.from === "you" ? "chat-you" : "chat-atlas"}>
+                    {message.text}
+                </p>
+                ))}
+            </div>
+            )}
+            <form action="" onSubmit={handleSubmit} className="ask-bar">
+                <label htmlFor="ask-question" className="ask-label">Your question</label>
+                <input
+                    id="ask-question"
+                    className="ask-input"
+                    type="text"
+                    placeholder="Ask about this article"
                     value={question}
-                    onChange={(event) => setQuestion(event.target.value)} 
-                    />
-                </label>
-                <button type="submit">Ask</button>
+                    onChange={(event) => setQuestion(event.target.value)}
+                />
+                <button type="submit" className="ask-button">Ask</button>
             </form>
-            {answer && <p>{answer}</p>}
-        </>
+        </div>
     )
 }
 export default AskBox;

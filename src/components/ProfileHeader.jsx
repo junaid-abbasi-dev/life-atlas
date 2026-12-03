@@ -15,10 +15,24 @@ function ProfileHeader({ title, description, summary, imageUrl, fullText, born, 
 
     return (
         <>
-            {imageUrl && <img src={imageUrl} alt={title}/>}
+            <div className="hero">
+                
+            <div className="hero-top">
             <h2>{title}</h2>
-            <p>{description}</p>
-            <p>{summary}</p>
+            {(born || died) && (
+                <p className="hero-years">
+                {born}{born && died ? " — " : ""}{died}
+                </p>
+            )}
+            </div>
+                {description && <p className="hero-lead">{description}</p>}
+                {summary && <p className="hero-summary">{summary}</p>}
+                {imageUrl && (
+                <div className="hero-photo">
+                    <img src={imageUrl} alt={title} className="portrait" />
+                </div>
+                )}
+            </div>
             <QuickFacts 
                 born={born} 
                 died={died}
@@ -26,12 +40,6 @@ function ProfileHeader({ title, description, summary, imageUrl, fullText, born, 
                 nationalities={nationalities}
             />
             <PageViewsChart points={pageviews} />
-            {fullText && (
-                <>
-                    <h3>Full history</h3>
-                    <p className="history">{fullText}</p>
-                </>
-            )}
             {sections.map((section) => (
                 <div key={section.id}>
                     <button
@@ -57,6 +65,14 @@ function ProfileHeader({ title, description, summary, imageUrl, fullText, born, 
                 </div>
             ))}
             <AskBox article={fullText} />
+
+            <p>
+            Text from{" "}
+            <a href={`https://en.wikipedia.org/wiki/${encodeURIComponent(title.replaceAll(" ", "_"))}`}>
+                Wikipedia
+            </a>
+            , licensed under CC BY-SA.
+            </p>
         </>
     )
 }

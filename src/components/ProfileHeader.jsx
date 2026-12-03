@@ -1,5 +1,6 @@
 import QuickFacts from "./QuickFacts";
 import PageViewsChart from "./PageViewsChart";
+import AskBox from "./AskBox";
 import { fetchSectionText } from "../api/wikipedia";
 import { useState, useEffect } from "react";
 
@@ -34,6 +35,7 @@ function ProfileHeader({ title, description, summary, imageUrl, fullText, born, 
             {sections.map((section) => (
                 <div key={section.id}>
                     <button
+                        className="section-button"
                         type="button"
                         onClick={() => {
                             if (openId === section.id) {
@@ -54,6 +56,7 @@ function ProfileHeader({ title, description, summary, imageUrl, fullText, born, 
                     )}
                 </div>
             ))}
+            <AskBox article={fullText} />
         </>
     )
 }

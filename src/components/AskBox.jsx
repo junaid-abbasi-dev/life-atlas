@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import getEmbedder from "../api/embeddings"
+import getAnswerer from "../api/qa"; 
 
 function AskBox({ article }) {
     const [question, setQuestion] = useState("");
@@ -49,7 +50,7 @@ function AskBox({ article }) {
                 .replaceAll("?", "")
                 .split(" ")
                 .filter((word) => {
-                    const skip = ["what", "where", "when", "who", "which", "why", "how", "does", "did", "was", "were", "his", "her"]
+                    const skip = ["what", "where", "when", "who", "which", "why", "how", "does", "did", "was", "were", "his", "her", "she"]
                     return word.length > 2 && !skip.includes(word)
                 })
 
@@ -102,13 +103,25 @@ function AskBox({ article }) {
                     }
                 })
 
-                setMessages((current) => [
-                    ...current,
-                    {
-                      from: "atlas",
-                      text: bestScore > 0.3 ? best : "I couldn't find that in the article.",
-                    },
-                  ])
+                if (bestScore <= 0.3) {
+                    setMessages((current) => [
+                      ...current,
+                      { from: "atlas", text: "I couldn't find that in the article." },
+                    ])
+                    return
+                  }
+                  
+                  getAnswerer().then((answerer) => {
+                    return answerer(question, matches.join(" "))
+                  }).then((output) => {
+                    const text = output.score > 0.1
+                      ? output.answer
+                      : "I couldn't find that in the article."
+                    setMessages((current) => [
+                      ...current,
+                      { from: "atlas", text },
+                    ])
+                  })
             })
         })
     }

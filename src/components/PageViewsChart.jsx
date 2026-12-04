@@ -1,9 +1,24 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts"
+
+function shortDate(value) {
+    const [year, month, day] = value.split("-")
+    return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)))
+        .toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
+}
 
 function PageViewsChart({ points }) {
     const [range, setRange] = useState(30)
+    const [narrow, setNarrow] = useState(false)
     const shown = range === 30 ? points.slice(-30) : points
+
+    useEffect(() => {
+        const media = window.matchMedia("(max-width: 640px)")
+        const update = () => setNarrow(media.matches)
+        update()
+        media.addEventListener("change", update)
+        return () => media.removeEventListener("change", update)
+    }, [])
     if (points.length === 0) {
         return null;
     }
@@ -22,7 +37,14 @@ function PageViewsChart({ points }) {
             >90 days</button>
             <ResponsiveContainer width="100%" height={240}>
             <LineChart data={shown}>
-                <XAxis dataKey="date" interval="preserveStartEnd" tick={{ fill: "#C9D5DB" }} stroke="#C9D5DB" />
+                <XAxis
+                  dataKey="date"
+                  interval="preserveStartEnd"
+                  minTickGap={24}
+                  tickFormatter={narrow ? shortDate : undefined}
+                  tick={{ fill: "#C9D5DB", fontSize: narrow ? 11 : 12 }}
+                  stroke="#C9D5DB"
+                />
                 <Tooltip
                   contentStyle={{ background: "#0e171e", border: "1px solid #2a3a46", borderRadius: 12 }}
                   labelStyle={{ color: "#f2f5f6" }}

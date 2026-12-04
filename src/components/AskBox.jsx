@@ -5,7 +5,10 @@ import getAnswerer from "../api/qa";
 function AskBox({ article }) {
     const [question, setQuestion] = useState("");
     const [messages, setMessages] = useState([])
+    const [loading, setLoading] = useState(false)
     const stored = useRef({ sentences: [], vectors: null });
+    const requestId = useRef(0)
+    const windowRef = useRef(null)
 
     useEffect(() => {
         if (!article) return
@@ -17,6 +20,8 @@ function AskBox({ article }) {
             .slice(0, 40)
         setQuestion("")
         setMessages([])
+        setLoading(false)
+        requestId.current += 1
         getEmbedder().then((extractor) => {
             return extractor(sentences, {
               pooling: "mean",
@@ -26,26 +31,47 @@ function AskBox({ article }) {
             stored.current = { sentences, vectors: output }
             console.log(stored.current.sentences.length)
           })
+        return () => {
+            requestId.current += 1
+        }
     }, [article])
+
+    useEffect(() => {
+        const node = windowRef.current
+        if (node) node.scrollTop = node.scrollHeight
+    }, [messages, loading])
 
     function handleSubmit(event) {
         event.preventDefault()
+        const asked = question.trim()
+        if (!asked || loading) return
 
+        const id = ++requestId.current
+        setLoading(true)
         setMessages((current) => [
             ...current,
-            { from: "you", text: question },
+            { from: "you", text: asked },
           ])
           setQuestion("")
+
+        function reply(text) {
+            if (requestId.current !== id) return
+            setLoading(false)
+            setMessages((current) => [
+                ...current,
+                { from: "atlas", text },
+            ])
+        }
       
         getEmbedder().then((extractor) => {
-          return extractor(question, {
+          return extractor(asked, {
             pooling: "mean",
             normalize: true,
           })
         }).then((output) => {
             const questionVector = output.data
 
-            const words = question
+            const words = asked
                 .toLowerCase()
                 .replaceAll("?", "")
                 .split(" ")
@@ -74,14 +100,11 @@ function AskBox({ article }) {
             console.log(matches)
 
             if (matches.length === 0) {
-                setMessages((current) => [
-                    ...current,
-                    { from: "atlas", text: "I couldn't find that in the article." },
-                  ])
+                reply("I couldn't find that in the article.")
                 return
             }
 
-            getEmbedder().then((extractor) => {
+            return getEmbedder().then((extractor) => {
                 return extractor(matches, {
                     pooling: "mean",
                     normalize: true,
@@ -104,33 +127,33 @@ function AskBox({ article }) {
                 })
 
                 if (bestScore <= 0.3) {
-                    setMessages((current) => [
-                      ...current,
-                      { from: "atlas", text: "I couldn't find that in the article." },
-                    ])
+                    reply("I couldn't find that in the article.")
                     return
                   }
-                  
-                  getAnswerer().then((answerer) => {
-                    return answerer(question, matches.join(" "))
+
+                  return getAnswerer().then((answerer) => {
+                    return answerer(asked, matches.join(" "))
                   }).then((output) => {
                     const text = output.score > 0.1
                       ? output.answer
                       : "I couldn't find that in the article."
-                    setMessages((current) => [
-                      ...current,
-                      { from: "atlas", text },
-                    ])
+                    reply(text)
                   })
             })
+        }).catch(() => {
+            reply("Something went wrong. Try asking again.")
         })
     }
 
     return (
         <div className="ask-dock">
-            {messages.length > 0 && (
-            <div className="answer-window">
-                <button type="button" className="chat-close" onClick={() => setMessages([])}>
+            {(messages.length > 0 || loading) && (
+            <div className="answer-window" ref={windowRef}>
+                <button type="button" className="chat-close" onClick={() => {
+                    requestId.current += 1
+                    setLoading(false)
+                    setMessages([])
+                }}>
                 Close
                 </button>
                 {messages.map((message, index) => (
@@ -138,6 +161,16 @@ function AskBox({ article }) {
                     {message.text}
                 </p>
                 ))}
+                {loading && (
+                <p className="chat-atlas chat-loading" role="status">
+                    Looking through the article
+                    <span className="chat-dots" aria-hidden="true">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </span>
+                </p>
+                )}
             </div>
             )}
             <form action="" onSubmit={handleSubmit} className="ask-bar">
@@ -150,7 +183,9 @@ function AskBox({ article }) {
                     value={question}
                     onChange={(event) => setQuestion(event.target.value)}
                 />
-                <button type="submit" className="ask-button">Ask</button>
+                <button type="submit" className="ask-button" disabled={loading}>
+                    {loading ? "…" : "Ask"}
+                </button>
             </form>
         </div>
     )

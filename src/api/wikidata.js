@@ -28,11 +28,26 @@ function fetchFacts(qid) {
                 const nationalityIds = readQids(claims, "P27")
 
                 return fetchLabels([...occupationIds, ...nationalityIds]).then((labels) => {
+                const noisy = new Set([
+                    "statelessness",
+                    "cisleithania",
+                    "dual citizenship",
+                ])
+                const occupations = occupationIds
+                    .map((id) => labels[id])
+                    .filter(Boolean)
+                    .filter((label) => !noisy.has(label.toLowerCase()))
+                    .slice(0, 4)
+                const nationalities = nationalityIds
+                    .map((id) => labels[id])
+                    .filter(Boolean)
+                    .filter((label) => !noisy.has(label.toLowerCase()))
+                    .slice(0, 3)
                 return {
                     born: formatFactDate(bornClaim ? bornClaim.mainsnak.datavalue.value.time : ""),
                     died: formatFactDate(diedClaim ? diedClaim.mainsnak.datavalue.value.time : ""),
-                    occupations: occupationIds.map((id) => labels[id]).filter(Boolean),
-                    nationalities: nationalityIds.map((id) => labels[id]).filter(Boolean),
+                    occupations,
+                    nationalities,
                 }
                 })
             })

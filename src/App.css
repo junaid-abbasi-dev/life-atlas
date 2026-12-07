@@ -23,41 +23,10 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-<<<<<<< HEAD
-  align-items: center;
-  text-align: center;
-  background: var(--paper);
-}
-.home h1 {
-  font-family: var(--font-heading);
-  font-weight: 500;
-  font-size: clamp(3rem, 8vw, 4.5rem);
-  letter-spacing: -0.03em;
-  line-height: 0.95;
-}
-.home-card {
-width: min(44rem, calc(100% - 2rem));
-box-sizing: border-box;
-background: var(--raised);
-color: var(--ink);
-padding: 2.5rem 2rem;
-border: 1px solid var(--line);
-border-radius: 0;
-box-shadow: none;
-=======
   align-items: stretch;
   text-align: left;
   padding: clamp(2rem, 6vw, 4rem) clamp(1.25rem, 5vw, 4rem);
-  background:
-    radial-gradient(ellipse 80% 55% at 15% 20%, rgba(207, 0, 0, 0.28), transparent 55%),
-    radial-gradient(ellipse 70% 50% at 90% 80%, rgba(107, 10, 10, 0.45), transparent 50%),
-    linear-gradient(
-      155deg,
-      var(--bg) 0%,
-      #1a0505 42%,
-      var(--panel) 100%
-    );
-  background-size: 100% 100%;
+  background: var(--paper);
 }
 .home-panel {
   width: min(52rem, 100%);
@@ -69,13 +38,15 @@ box-shadow: none;
 .home-kicker {
   margin: 0 0 0.75rem;
   color: var(--red);
+  font-family: var(--font-body);
   font-size: 0.85rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
->>>>>>> 0ad81da1031a8eb6f7e9f21a5d99698787bfb24a
 }
 .home-panel h1 {
   margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 500;
   font-size: clamp(2.8rem, 8vw, 5.2rem);
   line-height: 0.95;
   letter-spacing: -0.04em;
@@ -347,29 +318,11 @@ line-height: 1.4;
 text-transform: uppercase;
 }
 .hero-photo {
-<<<<<<< HEAD
 background: transparent;
 width: 100%;
 margin: 1.5rem 0 0;
 padding: 0 1.5rem;
 box-sizing: border-box;
-=======
-background: linear-gradient(180deg, #2a0a0a, #120404);
-width: calc(100% + 3rem);
-margin-top: 1.5rem;
-margin-left: -1.5rem;
-overflow: hidden;
-min-height: 12rem;
-}
-.hero-photo-pending {
-background:
-  linear-gradient(110deg, #1a0a0a 25%, #2a1212 40%, #1a0a0a 55%);
-background-size: 200% 100%;
-animation: photo-shimmer 1.4s ease-in-out infinite;
-}
-@keyframes photo-shimmer {
-  to { background-position: -200% 0; }
->>>>>>> 0ad81da1031a8eb6f7e9f21a5d99698787bfb24a
 }
 .hero .portrait {
 width: 100%;

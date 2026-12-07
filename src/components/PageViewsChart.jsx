@@ -48,33 +48,24 @@ function PageViewsChart({ points }) {
                   stroke="#C1BEBC"
                 />
                 <Tooltip
-<<<<<<< HEAD
                   contentStyle={{ background: "#F8F7F6", border: "1px solid #C1BEBC", borderRadius: 0 }}
                   labelStyle={{ color: "#070607" }}
                   itemStyle={{ color: "#13208B" }}
-                />
-                <YAxis tick={{ fill: "#62615F" }} stroke="#C1BEBC" />
-                <Line dataKey="views" stroke="#13208B" dot={false} />
-=======
-                  contentStyle={{ background: "#0e171e", border: "1px solid #2a3a46", borderRadius: 12 }}
-                  labelStyle={{ color: "#f2f5f6" }}
-                  itemStyle={{ color: "#CF0000" }}
                   formatter={(value) => [value.toLocaleString(), "page views"]}
                 />
                 <YAxis
-                  tick={{ fill: "#C9D5DB" }}
-                  stroke="#C9D5DB"
+                  tick={{ fill: "#62615F" }}
+                  stroke="#C1BEBC"
                   width={56}
                   label={{
                     value: "views",
                     angle: -90,
                     position: "insideLeft",
-                    fill: "#8aa0ad",
+                    fill: "#62615F",
                     fontSize: 12,
                   }}
                 />
-                <Line dataKey="views" name="page views" stroke="#CF0000" dot={false} />
->>>>>>> 0ad81da1031a8eb6f7e9f21a5d99698787bfb24a
+                <Line dataKey="views" name="page views" stroke="#13208B" dot={false} />
             </LineChart>
             </ResponsiveContainer>
         </>

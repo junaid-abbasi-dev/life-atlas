@@ -35,6 +35,7 @@ function PageViewsChart({ points }) {
             aria-pressed={range === 90}
             onClick={() => setRange(90)}
             >90 days</button>
+            
             <ResponsiveContainer width="100%" height={240}>
             <LineChart data={shown}>
                 <XAxis

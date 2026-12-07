@@ -6,11 +6,11 @@ import { useState, useEffect } from "react";
 
 function ProfileHeader({ title, description, summary, imageUrl, fullText, born, died, occupations, nationalities, pageviews, sections }) {
     const [openId, setOpenId] = useState("")
-    const [sectionText, setSectionText] = useState("")
+    const [sectionText, setSectionText] = useState([])
 
     useEffect(() => {
         setOpenId("")
-        setSectionText("")
+        setSectionText([])
     }, [title])
 
     return (
@@ -43,12 +43,17 @@ function ProfileHeader({ title, description, summary, imageUrl, fullText, born, 
             {sections.map((section) => (
                 <div key={section.id}>
                     <button
-                        className="section-button"
+                        className={openId === section.id ? "section-button is-open" : "section-button"}
                         type="button"
+                        onMouseMove={(event) => {
+                            const rect = event.currentTarget.getBoundingClientRect()
+                            event.currentTarget.style.setProperty("--x", `${event.clientX - rect.left}px`)
+                            event.currentTarget.style.setProperty("--y", `${event.clientY - rect.top}px`)
+                        }}
                         onClick={() => {
                             if (openId === section.id) {
                                 setOpenId("")
-                                setSectionText("")
+                                setSectionText([])
                                 return
                             }
                             fetchSectionText(title, section.id).then((text) => {
@@ -57,10 +62,17 @@ function ProfileHeader({ title, description, summary, imageUrl, fullText, born, 
                             })
                         }}
                         >
-                        {section.title}
+                        <span className="section-label">{section.title}</span>
+                        <span className="section-icon" aria-hidden="true">
+                            {openId === section.id ? "−" : "+"}
+                        </span>
                     </button>
                     {openId === section.id && (
-                        <p className="history">{sectionText}</p>
+                        <div className="reading">
+                            {sectionText.map((paragraph, index) => (
+                                <p className="history" key={index}>{paragraph}</p>
+                            ))}
+                        </div>
                     )}
                 </div>
             ))}

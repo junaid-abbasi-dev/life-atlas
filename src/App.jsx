@@ -5,11 +5,15 @@ import ProfileHeader from './components/ProfileHeader'
 import { fetchSummary, fetchArticle, fetchSection } from './api/wikipedia.js'
 import fetchFacts from './api/wikidata.js'
 import fetchPageviews from './api/pageviews.js'
-
+import { Routes, Route, useNavigate, useMatch } from 'react-router-dom'
 
 function App() {
 
-  const [selectedTitle, setSelectedTitle] = useState("")
+  const navigate = useNavigate()
+
+  const match = useMatch("/article/:title")
+  const selectedTitle = match ? match.params.title : ""
+
   const [description, setDescription] = useState("")
   const [summary, setSummary] = useState("")
   const [imageUrl, setImageUrl] = useState("")
@@ -24,6 +28,7 @@ function App() {
   const [recent, setRecent] = useState(() => {
     return JSON.parse(localStorage.getItem("lifeatlas.recent") || "[]")
   })
+  const [loading, setLoading] = useState(false)
   
   useEffect(() => {
     if (!selectedTitle) {
@@ -35,12 +40,14 @@ function App() {
       setFacts({ born: "", died: "", occupations: [], nationalities: [] })
       setPageViews([])
       setSections([])
+      setLoading(true)
       return
     }
 
     fetchSummary(selectedTitle).then((profile) => {
       setDescription(profile.description)
       setSummary(profile.summary)
+      setLoading(false)
       setImageUrl(profile.imageUrl)
       setQid(profile.qid)
 
@@ -74,38 +81,42 @@ function App() {
   }, [selectedTitle])
 
   return (
-    <>
-      {!selectedTitle ? (
+    <Routes>
+      <Route path='/' element={
         <main className="home">
-          <div className="home-card">
-            <h1>LifeAtlas AI</h1>
-            <p>Find a person and ask about their life.</p>
-            <SearchBar onSelect={setSelectedTitle} />
-            {recent.length > 0 && (
-            <ul className="suggestions">
-              {recent.map((title) => (
-                <li key={title}>
-                  <button
-                    type="button"
-                    className="suggestion"
-                    onClick={() => setSelectedTitle(title)}
-                  >
-                    {title}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          </div>
-        </main>
-        ) : (
-        <>
-          <main className='article'>
-          <button type="button" className="home-button" onClick={() => setSelectedTitle("")}>
-            Life<span>Atlas</span>
-          </button>
-            <SearchBar onSelect={setSelectedTitle} />
-            <ProfileHeader
+        <div className="home-card">
+          <h1>LifeAtlas AI</h1>
+          <p>Find a person and ask about their life.</p>
+          <SearchBar onSelect={(title) => navigate("/article/" + encodeURIComponent(title))} />
+          {recent.length > 0 && (
+          <ul className="suggestions">
+            {recent.map((title) => (
+              <li key={title}>
+                <button
+                  type="button"
+                  className="suggestion"
+                  onClick={() => navigate("/article/" + encodeURIComponent(title))}
+                >
+                  {title}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        </div>
+      </main>
+      }/>
+
+    <Route path='/article/:title' element={
+      <main className='article'>
+        <button type="button" className="home-button" onClick={() => navigate("/")}>
+          Life<span>Atlas</span>
+        </button>
+          <SearchBar onSelect={(title) => navigate("/article/" + encodeURIComponent(title))} />
+            {loading ? (
+              <div className="article-loading"  role='status' aria-label='Loading this article'/>
+            ) : (
+              <ProfileHeader
               title={selectedTitle}
               description={description}
               summary={summary}
@@ -118,10 +129,10 @@ function App() {
               pageviews={pageviews}
               sections={sections}
             />
-          </main>
-        </>
-      )}
-    </>
+          )}
+      </main>
+    }/>
+  </Routes>
   )
 }
 

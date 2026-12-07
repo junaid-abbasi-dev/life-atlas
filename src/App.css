@@ -1,7 +1,19 @@
+.reading {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0.35rem auto 1.25rem;
+  padding: 1.4rem 1.5rem 0.35rem;
+  background: var(--raised);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--red);
+  border-radius: 18px;
+}
 .history {
-  white-space: pre-line;
-  max-width: 70ch;
-  line-height: 1.6;
+  margin: 0 0 1.15rem;
+  font-size: 1.25rem;
+  line-height: 1.75;
+  color: var(--ink);
 }
 .home {
   min-height: 100vh;
@@ -110,22 +122,106 @@ h2 {
 .home-button:hover {
   opacity: 0.8;
 }
+
+@property --section-spin {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
 .section-button {
-  width: 100%;
-  overflow-wrap: break-word;
-  text-align: left;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  box-sizing: border-box;
+  width: min(28rem, calc(100% - 1rem));
+  margin: 0.8rem auto;
+  padding: 0.5rem 0.5rem 0.5rem 1.35rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #141414;
   font-family: var(--font-heading);
   font-size: 1.15rem;
-  padding: 0.9rem 0;
-  border: none;
-  border-bottom: 1px solid var(--line);
-  background: transparent;
-  color: var(--ink);
+  font-weight: 600;
   cursor: pointer;
+  box-shadow:
+    0 0 0 8px rgba(242, 245, 246, 0.08),
+    0 14px 32px rgba(0, 0, 0, 0.4);
+  transition: transform 0.2s ease, box-shadow 0.25s ease;
+}
+.section-button::before {
+  content: "";
+  position: absolute;
+  left: var(--x, 50%);
+  top: var(--y, 50%);
+  width: 9rem;
+  height: 9rem;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(207, 0, 0, 0.42), transparent 68%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 0.25s ease;
+}
+.section-button:hover::before {
+  opacity: 1;
 }
 .section-button:hover {
-  color: var(--red);
+  box-shadow:
+    0 0 0 8px rgba(207, 0, 0, 0.16),
+    0 16px 36px rgba(207, 0, 0, 0.28);
 }
+.section-button:active {
+  transform: scale(0.97);
+}
+.section-label {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  text-align: left;
+}
+.section-icon {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 3px solid transparent;
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--ink), var(--ink)) padding-box,
+    conic-gradient(from var(--section-spin), var(--red), var(--ink), var(--red), #6b0a0a, var(--red)) border-box;
+  color: #141414;
+  font-size: 1.5rem;
+  line-height: 1;
+  animation: section-ring 2.8s linear infinite;
+}
+.section-button.is-open .section-icon {
+  background:
+    linear-gradient(var(--red), var(--red)) padding-box,
+    conic-gradient(from var(--section-spin), var(--ink), var(--red), var(--ink), #6b0a0a, var(--ink)) border-box;
+  color: var(--ink);
+}
+@keyframes section-ring {
+  to { --section-spin: 360deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .section-icon {
+    animation: none;
+  }
+  .section-button,
+  .section-button::before {
+    transition: none;
+  }
+}
+
 .article h3 {
   margin: 2rem 0 0.75rem;
   font-family: var(--font-heading);
@@ -407,4 +503,17 @@ border-bottom-left-radius: 4px;
   .chat-atlas {
     max-width: 88%;
   }
+}
+
+.article-loading {
+  width: 2rem;
+  height: 2rem;
+  margin: 2rem auto;
+  border: 3px solid var(--line);
+  border-top-color: var(--red);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }

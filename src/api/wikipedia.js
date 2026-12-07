@@ -37,10 +37,14 @@ function fetchSection(title) {
             if (!data.parse || !data.parse.sections) return []
             return data.parse.sections
                 .filter((section) => section.toclevel === 1)
-                .map((section) => ({
-                    id: section.index,
-                    title: section.line,
-                }))
+                .map((section) => {
+                    const doc = new DOMParser().parseFromString(section.line, "text/html")
+                    doc.querySelectorAll("style, script, .references, .error").forEach((node) => node.remove())
+                    return {
+                        id: section.index,
+                        title: doc.body.textContent,
+                    }
+                })
         })
 }
 function fetchSectionText(title, sectionId) {
@@ -51,7 +55,11 @@ function fetchSectionText(title, sectionId) {
         .then((data) => {
             const html = data.parse.text["*"]
             const doc = new DOMParser().parseFromString(html, "text/html")
-            return doc.body.textContent || ""
+            doc.querySelectorAll("style, script, .references, .error").forEach((node) => node.remove())
+            const paragraphs = [...doc.querySelectorAll("p")]
+                .map((p) => p.textContent.trim())
+                .filter((text) => text.length > 0)
+            return paragraphs
         })
 }
 export { fetchSummary, fetchArticle, fetchSection, fetchSectionText }

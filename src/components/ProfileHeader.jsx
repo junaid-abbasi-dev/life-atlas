@@ -2,16 +2,11 @@ import QuickFacts from "./QuickFacts";
 import PageViewsChart from "./PageViewsChart";
 import AskBox from "./AskBox";
 import { fetchSectionText } from "../api/wikipedia";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
-function ProfileHeader({ title, description, summary, imageUrl, fullText, born, died, occupations, nationalities, pageviews, sections }) {
+function ProfileHeader({ title, description, summary, imageUrl, fullText, born, died, occupations, nationalities, factsReady, pageviews, sections }) {
     const [openId, setOpenId] = useState("")
     const [sectionText, setSectionText] = useState([])
-
-    useEffect(() => {
-        setOpenId("")
-        setSectionText([])
-    }, [title])
 
     return (
         <>
@@ -38,6 +33,7 @@ function ProfileHeader({ title, description, summary, imageUrl, fullText, born, 
                 died={died}
                 occupations={occupations}
                 nationalities={nationalities}
+                factsReady={factsReady}
             />
             <PageViewsChart points={pageviews} />
             {sections.map((section) => (
@@ -69,14 +65,18 @@ function ProfileHeader({ title, description, summary, imageUrl, fullText, born, 
                     </button>
                     {openId === section.id && (
                         <div className="reading">
-                            {sectionText.map((paragraph, index) => (
-                                <p className="history" key={index}>{paragraph}</p>
-                            ))}
+                            {sectionText.length === 0 ? (
+                                <p className="history">No text available for this section.</p>
+                            ) : (
+                                sectionText.map((paragraph, index) => (
+                                    <p className="history" key={index}>{paragraph}</p>
+                                ))
+                            )}
                         </div>
                     )}
                 </div>
             ))}
-            <AskBox article={fullText} />
+            <AskBox key={title} article={fullText} title={title} />
 
             <p>
             Text from{" "}

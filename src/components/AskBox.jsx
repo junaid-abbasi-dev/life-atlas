@@ -1,144 +1,263 @@
 import { useState, useEffect, useRef } from "react";
 import getEmbedder from "../api/embeddings"
-import getAnswerer from "../api/qa"; 
+import getAnswerer from "../api/qa";
 
-function AskBox({ article }) {
+const STOP_WORDS = new Set([
+    "what", "where", "when", "who", "which", "why", "how",
+    "does", "did", "was", "were", "his", "her", "she", "him",
+    "the", "and", "for", "are", "you", "about", "many", "much",
+    "from", "that", "this", "with", "have", "has", "had", "their",
+    "them", "they", "into", "over", "can", "could", "would",
+    "should", "been", "being", "your", "our", "out", "any", "all",
+])
+
+const EMBED_MIN = 0.28
+const QA_MIN = 0.35
+const CONTEXT_SENTENCES = 2
+
+function splitSentences(article) {
+    return article
+        .split(/\.(?:["“”']+\s*|\s+)|\n+/)
+        .map((sentence) => sentence.trim())
+        .filter((sentence) => sentence.length > 24 && sentence.length < 500)
+        .filter((sentence) => !sentence.includes("="))
+        .filter((sentence) => sentence.split(/\s+/).length >= 8)
+        .filter((sentence) => !/^list of\b/i.test(sentence) && !/\s+:\s+/.test(sentence))
+}
+
+function questionWords(asked) {
+    return asked
+        .toLowerCase()
+        .replace(/[?.,!;:"']/g, "")
+        .split(/\s+/)
+        .filter((word) => word.length > 2 && !STOP_WORDS.has(word))
+}
+
+function variants(word) {
+    const forms = new Set([word])
+    if (word === "favorite") forms.add("favourite")
+    if (word === "favourite") forms.add("favorite")
+    if (word === "color") forms.add("colour")
+    if (word === "colour") forms.add("color")
+    if (word.endsWith("ies") && word.length > 4) forms.add(word.slice(0, -3) + "y")
+    if (word.endsWith("es") && word.length > 4) forms.add(word.slice(0, -2))
+    if (word.endsWith("s") && word.length > 3) forms.add(word.slice(0, -1))
+    if (word.endsWith("ed") && word.length > 4) {
+        forms.add(word.slice(0, -2))
+        forms.add(word.slice(0, -1))
+    }
+    if (word.endsWith("ing") && word.length > 5) {
+        forms.add(word.slice(0, -3))
+        forms.add(word.slice(0, -3) + "e")
+    }
+    forms.add(word + "s")
+    forms.add(word + "es")
+    forms.add(word + "ed")
+    forms.add(word + "ing")
+    forms.add(word + "ion")
+    forms.add(word.slice(0, -1) + "ion")
+    return [...forms]
+}
+
+function tokenMatches(token, word) {
+    if (token === word) return true
+    return variants(word).some((form) =>
+        token === form ||
+        (form.length >= 4 && token.startsWith(form)) ||
+        (token.length >= 4 && form.startsWith(token))
+    )
+}
+
+function keywordCount(sentence, words) {
+    const tokens = sentence.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+    return words.filter((word) => tokens.some((token) => tokenMatches(token, word))).length
+}
+
+function retrievalWords(words, sentences) {
+    if (words.length === 0) return words
+    const rare = words.filter((word) => {
+        const hits = sentences.filter((sentence) => keywordCount(sentence, [word]) > 0).length
+        return hits > 0 && hits < sentences.length * 0.15
+    })
+    return rare.length > 0 ? rare : words
+}
+
+function cosineScores(questionVector, sentenceOutput) {
+    const sentenceVectors = sentenceOutput.data
+    const width = sentenceOutput.dims[1]
+    const count = sentenceOutput.dims[0]
+    const scores = []
+    for (let index = 0; index < count; index++) {
+        let score = 0
+        for (let i = 0; i < width; i++) {
+            score += questionVector[i] * sentenceVectors[index * width + i]
+        }
+        scores.push(score)
+    }
+    return scores
+}
+
+function phraseBoost(sentence, asked, title) {
+    const question = asked.toLowerCase()
+    const text = sentence.toLowerCase()
+    let boost = 0
+
+    if (/\bborn\b/.test(question) && /\bwas born\b/.test(text)) {
+        boost += 0.18
+    }
+    if (title) {
+        const parts = title.toLowerCase().split(/\s+/).filter((part) => part.length > 2)
+        if (parts.some((part) => text.includes(part)) && /\bwas born\b/.test(text)) {
+            boost += 0.25
+        }
+    }
+    if (/\b(son|daughter|child|wife|husband)\b/.test(text) && /\bborn\b/.test(text)) {
+        boost -= 0.25
+    }
+    if (/\bnobel\b/.test(question) && /\b(two|twice)\b/.test(text) && /\bnobel\b/.test(text)) {
+        boost += 0.1
+    }
+    return boost
+}
+
+function findSourceSentence(answer, sentences) {
+    const needle = answer.trim().toLowerCase()
+    if (!needle) return ""
+    const direct = sentences.find((sentence) =>
+        sentence.toLowerCase().includes(needle)
+    )
+    if (direct) return direct
+
+    const answerTokens = needle.split(/[^a-z0-9]+/).filter((token) => token.length > 2)
+    if (answerTokens.length === 0) return sentences[0] || ""
+
+    let best = ""
+    let bestHits = 0
+    sentences.forEach((sentence) => {
+        const lower = sentence.toLowerCase()
+        const hits = answerTokens.filter((token) => lower.includes(token)).length
+        if (hits > bestHits) {
+            bestHits = hits
+            best = sentence
+        }
+    })
+    return bestHits > 0 ? best : (sentences[0] || "")
+}
+
+function AskBox({ article, title = "" }) {
     const [question, setQuestion] = useState("");
     const [messages, setMessages] = useState([])
     const [loading, setLoading] = useState(false)
-    const stored = useRef({ sentences: [], vectors: null });
     const requestId = useRef(0)
     const windowRef = useRef(null)
-
-    useEffect(() => {
-        if (!article) return
-        const sentences = article
-            .split(/\.(?:["“”']+\s*|\s+)|\n+/)
-            .map((sentence) => sentence.trim())
-            .filter((sentence) => sentence.length > 0 && sentence.length < 400)
-            .filter((sentence) => !sentence.includes("="))
-            .slice(0, 40)
-        setQuestion("")
-        setMessages([])
-        setLoading(false)
-        requestId.current += 1
-        getEmbedder().then((extractor) => {
-            return extractor(sentences, {
-              pooling: "mean",
-              normalize: true,
-            })
-          }).then((output) => {
-            stored.current = { sentences, vectors: output }
-            console.log(stored.current.sentences.length)
-          })
-        return () => {
-            requestId.current += 1
-        }
-    }, [article])
 
     useEffect(() => {
         const node = windowRef.current
         if (node) node.scrollTop = node.scrollHeight
     }, [messages, loading])
 
+    useEffect(() => {
+        return () => {
+            requestId.current += 1
+        }
+    }, [article])
+
     function handleSubmit(event) {
         event.preventDefault()
         const asked = question.trim()
-        if (!asked || loading) return
+        if (!asked || loading || !article) return
 
         const id = ++requestId.current
         setLoading(true)
         setMessages((current) => [
             ...current,
             { from: "you", text: asked },
-          ])
-          setQuestion("")
+        ])
+        setQuestion("")
 
-        function reply(text) {
+        function reply(text, source = "") {
             if (requestId.current !== id) return
             setLoading(false)
             setMessages((current) => [
                 ...current,
-                { from: "atlas", text },
+                { from: "atlas", text, source },
             ])
         }
-      
+
+        const words = questionWords(asked)
+        const sentences = splitSentences(article)
+        const focus = retrievalWords(words, sentences)
+
+        // If a content word from the question never appears in the article,
+        // prefer "I couldn't find that" over guessing from a partial match
+        // (e.g. "favourite colour" matching only the word "colour").
+        const absent = words.filter((word) =>
+            !sentences.some((sentence) => keywordCount(sentence, [word]) > 0)
+        )
+        if (absent.length > 0) {
+            reply("I couldn't find that in the article.")
+            return
+        }
+
+        const ranked = sentences
+            .map((sentence) => ({
+                sentence,
+                focus: focus.length === 0 ? 1 : keywordCount(sentence, focus),
+                broad: words.length === 0 ? 0 : keywordCount(sentence, words),
+            }))
+            .filter((item) => item.focus > 0)
+            .sort((a, b) => b.focus - a.focus || b.broad - a.broad)
+            .slice(0, 40)
+            .map((item) => item.sentence)
+
+        if (ranked.length === 0) {
+            reply("I couldn't find that in the article.")
+            return
+        }
+
+        const focusWeight = focus.length <= 1 ? 0.25 : 0.55
+        const fullWeight = 1 - focusWeight
+
         getEmbedder().then((extractor) => {
-          return extractor(asked, {
-            pooling: "mean",
-            normalize: true,
-          })
-        }).then((output) => {
-            const questionVector = output.data
+            return Promise.all([
+                extractor(asked, { pooling: "mean", normalize: true }),
+                extractor(focus.join(" ") || asked, { pooling: "mean", normalize: true }),
+                extractor(ranked, { pooling: "mean", normalize: true }),
+            ])
+        }).then(([fullOutput, focusOutput, sentenceOutput]) => {
+            const fullScores = cosineScores(fullOutput.data, sentenceOutput)
+            const focusScores = cosineScores(focusOutput.data, sentenceOutput)
 
-            const words = asked
-                .toLowerCase()
-                .replaceAll("?", "")
-                .split(" ")
-                .filter((word) => {
-                    const skip = ["what", "where", "when", "who", "which", "why", "how", "does", "did", "was", "were", "his", "her", "she"]
-                    return word.length > 2 && !skip.includes(word)
+            const scored = ranked
+                .map((sentence, index) => {
+                    const raw = fullWeight * fullScores[index] + focusWeight * focusScores[index]
+                    const boost = 0.08 * keywordCount(sentence, focus) + phraseBoost(sentence, asked, title)
+                    return { sentence, score: raw + boost, raw }
                 })
+                .sort((a, b) => b.score - a.score)
 
-            const matches = article
-                .split(/\.(?:["“”']+\s*|\s+)|\n+/)
-                .map((sentence) => sentence.trim())
-                .filter((sentence) => sentence.length > 0 && sentence.length < 400)
-                .filter((sentence) => !sentence.includes("="))
-                .map((sentence) => {
-                    const tokens = sentence.toLowerCase().split(/[^a-z]+/)
-                    const count = words.filter((word) =>
-                        tokens.some((token) => token.startsWith(word))
-                    ).length
-                    return { sentence, count }
-                })
-                .filter((item) => item.count > 0)
-                .sort((a, b) => b.count - a.count)
-                .slice(0, 8)
-                .map((item) => item.sentence)
-            
-            console.log(matches)
+            const context = scored
+                .filter((item) => item.raw >= EMBED_MIN)
+                .slice(0, CONTEXT_SENTENCES)
 
-            if (matches.length === 0) {
+            if (context.length === 0) {
                 reply("I couldn't find that in the article.")
                 return
             }
 
-            return getEmbedder().then((extractor) => {
-                return extractor(matches, {
-                    pooling: "mean",
-                    normalize: true,
-                })
-            }).then((sentenceOutput) => {
-                const sentenceVectors = sentenceOutput.data
-                const width = sentenceOutput.dims[1]
-                let best = ""
-                let bestScore = -1
+            const contextSentences = context.map((item) => item.sentence)
 
-                matches.forEach((sentence, index) => {
-                    let score = 0
-                    for (let i = 0; i < width; i++) {
-                        score += questionVector[i] * sentenceVectors[index * width + i]
-                    }
-                    if (score > bestScore) {
-                        bestScore = score
-                        best = sentence
-                    }
-                })
-
-                if (bestScore <= 0.3) {
+            return getAnswerer().then((answerer) => {
+                return answerer(asked, contextSentences.join(" "))
+            }).then((output) => {
+                if (!output || output.score < QA_MIN || !output.answer?.trim()) {
                     reply("I couldn't find that in the article.")
                     return
-                  }
+                }
 
-                  return getAnswerer().then((answerer) => {
-                    return answerer(asked, matches.join(" "))
-                  }).then((output) => {
-                    const text = output.score > 0.1
-                      ? output.answer
-                      : "I couldn't find that in the article."
-                    reply(text)
-                  })
+                const answer = output.answer.trim()
+                const source = findSourceSentence(answer, contextSentences)
+                reply(answer, source)
             })
         }).catch(() => {
             reply("Something went wrong. Try asking again.")
@@ -157,9 +276,18 @@ function AskBox({ article }) {
                 Close
                 </button>
                 {messages.map((message, index) => (
-                <p key={index} className={message.from === "you" ? "chat-you" : "chat-atlas"}>
-                    {message.text}
-                </p>
+                <div
+                    key={index}
+                    className={message.from === "you" ? "chat-you" : "chat-atlas"}
+                >
+                    <p className="chat-text">{message.text}</p>
+                    {message.from === "atlas" && message.source && (
+                        <p className="chat-source">
+                            <span className="chat-source-label">From the article</span>
+                            {message.source}
+                        </p>
+                    )}
+                </div>
                 ))}
                 {loading && (
                 <p className="chat-atlas chat-loading" role="status">

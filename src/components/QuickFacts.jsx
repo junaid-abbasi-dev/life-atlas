@@ -1,7 +1,23 @@
-function QuickFacts({born, died, occupations, nationalities}) {
-    if (!born && !died && occupations.length === 0 && nationalities.length === 0) {
+function QuickFacts({ born, died, occupations, nationalities, factsReady }) {
+    const hasFacts = born || died || occupations.length > 0 || nationalities.length > 0
+
+    if (!factsReady && !hasFacts) {
+        return (
+            <p className="facts-loading" role="status">
+                Loading facts
+                <span className="chat-dots" aria-hidden="true">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </span>
+            </p>
+        )
+    }
+
+    if (!hasFacts) {
         return null
     }
+
     return (
         <dl className="facts">
             {born && (

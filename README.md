@@ -14,7 +14,7 @@ Live site: [https://junaid-abbasi-dev.github.io/life-atlas/](https://junaid-abba
 - Ask a question in the chat. The reply is a span copied from the article.
 - Return to a recent search. The last five titles stay in the browser after a refresh.
 
-The LifeAtlas logo on an article returns to the homepage. Refreshing the page also returns home, because the chosen title is kept in React state only.
+The LifeAtlas logo on an article returns to the homepage. Each person has a shareable `/article/...` URL. The build copies `index.html` to `404.html` so GitHub Pages can open or refresh those routes.
 
 ## How a search becomes a page
 
@@ -42,12 +42,12 @@ The chat in `src/components/AskBox.jsx` uses two models. Both download into the 
 When you submit a question:
 
 1. Your message appears in the chat, with "Looking through the article" until the reply is ready.
-2. The article is split into sentences. Sentences that share words with the question are ranked, and the top eight are kept. Common words such as "where" and "she" are skipped.
-3. MiniLM scores those eight against the question.
+2. The article is split into sentences. Sentences that share words with the question are ranked, and up to 24 are kept. Common words such as "where" and "she" are skipped.
+3. MiniLM scores those candidates against the question and keeps the top few that clear a similarity cutoff.
 4. If nothing is close enough, the chat says it could not find that in the article.
-5. Otherwise DistilBERT reads the eight sentences and copies out its answer.
+5. Otherwise DistilBERT reads that short context and copies out a span. Low-confidence spans are rejected, and accepted answers show the source sentence underneath.
 
-DistilBERT's answer is always a piece of the article text. A broad question such as "what did she do?" can come back as a fragment. Closing the chat, or opening another person, drops a reply that is still in progress.
+DistilBERT's answer is always a piece of the article text. Closing the chat, or opening another person, drops a reply that is still in progress.
 
 ## Run it locally
 

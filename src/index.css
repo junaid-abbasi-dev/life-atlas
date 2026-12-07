@@ -1,15 +1,16 @@
 :root {
-  --paper: #F2F5F6;
-  --ink: #F2F5F6;
-  --bg: #000000;
-  --panel: #020004;
-  --raised: #0e171e;
-  --field: #070b0e;
-  --red: #CF0000;
-  --line: #2a3a46;
-  --muted: #8aa0ad;
+  --paper: #F8F7F6;
+  --ink: #070607;
+  --bg: #F8F7F6;
+  --panel: #F8F7F6;
+  --raised: #FFFFFF;
+  --field: #F8F7F6;
+  --red: #13208B;
+  --navy: #000867;
+  --line: #C1BEBC;
+  --muted: #62615F;
 
-  --font-heading: "Bricolage Grotesque", sans-serif;
+  --font-heading: "Fraunces", "Iowan Old Style", serif;
   --font-body: "IBM Plex Sans", sans-serif;
 }
 html {

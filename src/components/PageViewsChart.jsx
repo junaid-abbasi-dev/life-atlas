@@ -43,16 +43,16 @@ function PageViewsChart({ points }) {
                   interval="preserveStartEnd"
                   minTickGap={24}
                   tickFormatter={narrow ? shortDate : undefined}
-                  tick={{ fill: "#C9D5DB", fontSize: narrow ? 11 : 12 }}
-                  stroke="#C9D5DB"
+                  tick={{ fill: "#62615F", fontSize: narrow ? 11 : 12 }}
+                  stroke="#C1BEBC"
                 />
                 <Tooltip
-                  contentStyle={{ background: "#0e171e", border: "1px solid #2a3a46", borderRadius: 12 }}
-                  labelStyle={{ color: "#f2f5f6" }}
-                  itemStyle={{ color: "#CF0000" }}
+                  contentStyle={{ background: "#F8F7F6", border: "1px solid #C1BEBC", borderRadius: 0 }}
+                  labelStyle={{ color: "#070607" }}
+                  itemStyle={{ color: "#13208B" }}
                 />
-                <YAxis tick={{ fill: "#C9D5DB" }} stroke="#C9D5DB" />
-                <Line dataKey="views" stroke="#CF0000" dot={false} />
+                <YAxis tick={{ fill: "#62615F" }} stroke="#C1BEBC" />
+                <Line dataKey="views" stroke="#13208B" dot={false} />
             </LineChart>
             </ResponsiveContainer>
         </>

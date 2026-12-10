@@ -54,16 +54,25 @@ function PageViewsChart({ points }) {
                   formatter={(value) => [value.toLocaleString(), "page views"]}
                 />
                 <YAxis
-                  tick={{ fill: "#62615F" }}
+                  tick={{ fill: "#62615F", fontSize: narrow ? 11 : 12 }}
                   stroke="#C1BEBC"
-                  width={56}
-                  label={{
-                    value: "views",
-                    angle: -90,
-                    position: "insideLeft",
-                    fill: "#62615F",
-                    fontSize: 12,
-                  }}
+                  width={narrow ? 40 : 56}
+                  tickFormatter={(value) =>
+                    narrow && value >= 1000
+                      ? `${Math.round(value / 100) / 10}k`
+                      : value
+                  }
+                  label={
+                    narrow
+                      ? undefined
+                      : {
+                          value: "views",
+                          angle: -90,
+                          position: "insideLeft",
+                          fill: "#62615F",
+                          fontSize: 12,
+                        }
+                  }
                 />
                 <Line dataKey="views" name="page views" stroke="#13208B" dot={false} />
             </LineChart>

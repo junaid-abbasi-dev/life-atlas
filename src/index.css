@@ -16,10 +16,15 @@
 html {
   background: var(--bg);
   color: var(--ink);
+  overflow-x: clip;
 }
 body {
   margin: 0;
   font-family: var(--font-body);
+  overflow-x: clip;
+}
+#root {
+  min-width: 0;
 }
 h1 {
   font-family: var(--font-heading);

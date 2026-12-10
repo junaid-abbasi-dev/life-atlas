@@ -2,6 +2,9 @@ from flask import Flask, jsonify, request
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
 from sqlalchemy import text
+from urllib import request as urlrequest, error
+import json
+import os
 
 app = Flask(__name__)
 CORS(app)
@@ -116,3 +119,43 @@ def delete_note(note_id):
     db.session.delete(note)
     db.session.commit()
     return jsonify({"deleted": note_id})
+
+@app.post("/api/ask")
+def ask():
+    data = request.get_json()
+    question = data["question"]
+    article = data["article"]
+    key = os.environ.get("GEMINI_API_KEY")
+    if not key:
+        return jsonify({"answer": "The answer service is busy. Try again in a moment."})
+
+    payload = {
+        "systemInstruction": {
+            "parts": [{
+                "text": "Answer only from the article. If the article does not say it, reply exactly: I couldn't find that in the article. Use one or two short sentences."
+            }]
+        },
+        "contents": [{
+            "role": "user",
+            "parts": [{"text": article + "\n\nQuestion: " + question}],
+        }],
+    }
+    req = urlrequest.Request(
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent",
+        data=json.dumps(payload).encode(),
+        headers={
+            "Content-Type": "application/json",
+            "x-goog-api-key": key,
+        },
+    )
+    try:
+        with urlrequest.urlopen(req) as response:
+            data = json.loads(response.read().decode())
+    except error.HTTPError:
+        return jsonify({"answer": "The answer service is busy. Try again in a moment."})
+
+    parts = data["candidates"][0]["content"]["parts"]
+    answer = "".join(
+        part["text"] for part in parts if part.get("text") and not part.get("thought")
+    )
+    return jsonify({"answer": answer})

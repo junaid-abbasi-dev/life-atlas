@@ -30,11 +30,16 @@ export async function answerFromArticle(question, article, apiKey) {
     )
 
     const data = await response.json()
-        if (!response.ok) {
-            return "The answer service is busy. Try again in a moment."
-        }
-    return data.candidates[0].content.parts
+    if (!response.ok) {
+        return "The answer service is busy. Try again in a moment."
+    }
+    const parts = data?.candidates?.[0]?.content?.parts
+    if (!Array.isArray(parts) || parts.length === 0) {
+        return "The answer service is busy. Try again in a moment."
+    }
+    const text = parts
         .filter((part) => part.text && !part.thought)
         .map((part) => part.text)
         .join("")
+    return text || "I couldn't find that in the article."
 }

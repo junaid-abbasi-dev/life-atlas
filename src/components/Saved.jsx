@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom"
 import { fetchSummary } from "../api/wikipedia.js"
 
+const apiUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:5555"
+
 function PersonNotes({ personId }) {
     const [notes, setNotes] = useState([])
     const [editingId, setEditingId] = useState(null)
 
     useEffect(() => {
-        fetch(`http://127.0.0.1:5555/people/${personId}/notes`)
+        fetch(`${apiUrl}/people/${personId}/notes`)
             .then((response) => response.json())
             .then((data) => setNotes(data))
     }, [personId])
@@ -16,7 +18,7 @@ function PersonNotes({ personId }) {
         event.preventDefault()
         const text = event.target.elements.note.value.trim()
         if (!text) return
-        fetch(`http://127.0.0.1:5555/people/${personId}/notes`, {
+        fetch(`${apiUrl}/people/${personId}/notes`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ body: text }),
@@ -29,7 +31,7 @@ function PersonNotes({ personId }) {
     }
 
     function removeNote(id) {
-        fetch(`http://127.0.0.1:5555/notes/${id}`, { method: "DELETE" })
+        fetch(`${apiUrl}/notes/${id}`, { method: "DELETE" })
             .then(() => {
                 setNotes((current) => current.filter((note) => note.id !== id))
             })
@@ -39,7 +41,7 @@ function PersonNotes({ personId }) {
         event.preventDefault()
         const text = event.target.elements.body.value.trim()
         if (!text) return
-        fetch(`http://127.0.0.1:5555/notes/${id}`, {
+        fetch(`${apiUrl}/notes/${id}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ body: text }),
@@ -163,13 +165,13 @@ function Saved() {
     const [people, setPeople] = useState([])
 
     useEffect(() => {
-        fetch("http://127.0.0.1:5555/people")
+        fetch(`${apiUrl}/people`)
             .then((response) => response.json())
             .then((data) => setPeople(data))
     }, [])
 
     function removePerson(id) {
-        fetch(`http://127.0.0.1:5555/people/${id}`, { method: "DELETE" })
+        fetch(`${apiUrl}/people/${id}`, { method: "DELETE" })
             .then(() => {
                 setPeople((current) => current.filter((person) => person.id !== id))
             })
@@ -179,7 +181,7 @@ function Saved() {
         event.preventDefault()
         const text = event.target.elements.title.value.trim()
         if (!text) return
-        fetch(`http://127.0.0.1:5555/people/${id}`, {
+        fetch(`${apiUrl}/people/${id}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({

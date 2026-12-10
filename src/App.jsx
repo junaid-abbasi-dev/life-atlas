@@ -9,6 +9,8 @@ import { Routes, Route, NavLink, useNavigate, useMatch } from 'react-router-dom'
 
 import Saved from "./components/Saved"
 
+const apiUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:5555"
+
 const emptyFacts = { born: "", died: "", occupations: [], nationalities: [], birthPlace: "" }
 
 function readRecent() {
@@ -107,7 +109,7 @@ function App() {
   function savePerson() {
     if (!selectedTitle || savedTitle === selectedTitle) return
     const title = selectedTitle
-    fetch("http://127.0.0.1:5555/people", {
+    fetch(`${apiUrl}/people`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title, image_url: imageUrl }),

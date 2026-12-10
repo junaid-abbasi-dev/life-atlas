@@ -144,6 +144,122 @@ function findSourceSentence(answer, sentences) {
     return bestHits > 0 ? best : (sentences[0] || "")
 }
 
+function buildArticleText({ article, title, born, died, occupations, nationalities, birthPlace }) {
+    const who = title || "This person"
+    const factLines = [
+        born && `${who} was born on ${born}.`,
+        birthPlace && `${who} was born in ${birthPlace}.`,
+        died && `${who} died on ${died}.`,
+        occupations.length > 0 && `${who} worked as ${occupations.join(", ")}.`,
+        nationalities.length > 0 && `${who} was ${nationalities.join(" and ")}.`,
+    ].filter(Boolean)
+
+    return [...factLines, article].join("\n\n")
+}
+
+function askServer(question, article) {
+    return fetch("/api/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question, article }),
+    }).then(async (response) => {
+        if (!response.ok) throw new Error("ask unavailable")
+        const data = await response.json()
+        if (!data?.answer) throw new Error("empty answer")
+        return data.answer
+    })
+}
+
+function askLocally(asked, article, title) {
+    const words = questionWords(asked)
+    const sentences = splitSentences(article)
+    const focus = retrievalWords(words, sentences)
+
+    // If a content word from the question never appears in the article,
+    // prefer "I couldn't find that" over guessing from a partial match.
+    const absent = words.filter((word) =>
+        !sentences.some((sentence) => keywordCount(sentence, [word]) > 0)
+    )
+    if (absent.length > 0) {
+        return Promise.resolve({
+            answer: "I couldn't find that in the article.",
+            source: "",
+        })
+    }
+
+    const ranked = sentences
+        .map((sentence) => ({
+            sentence,
+            focus: focus.length === 0 ? 1 : keywordCount(sentence, focus),
+            broad: words.length === 0 ? 0 : keywordCount(sentence, words),
+        }))
+        .filter((item) => item.focus > 0)
+        .sort((a, b) => b.focus - a.focus || b.broad - a.broad)
+        .slice(0, 40)
+        .map((item) => item.sentence)
+
+    if (ranked.length === 0) {
+        return Promise.resolve({
+            answer: "I couldn't find that in the article.",
+            source: "",
+        })
+    }
+
+    const focusWeight = focus.length <= 1 ? 0.25 : 0.55
+    const fullWeight = 1 - focusWeight
+
+    return getEmbedder()
+        .then((extractor) =>
+            Promise.all([
+                extractor(asked, { pooling: "mean", normalize: true }),
+                extractor(focus.join(" ") || asked, { pooling: "mean", normalize: true }),
+                extractor(ranked, { pooling: "mean", normalize: true }),
+            ])
+        )
+        .then(([fullOutput, focusOutput, sentenceOutput]) => {
+            const fullScores = cosineScores(fullOutput.data, sentenceOutput)
+            const focusScores = cosineScores(focusOutput.data, sentenceOutput)
+
+            const scored = ranked
+                .map((sentence, index) => {
+                    const raw = fullWeight * fullScores[index] + focusWeight * focusScores[index]
+                    const boost = 0.08 * keywordCount(sentence, focus) + phraseBoost(sentence, asked, title)
+                    return { sentence, score: raw + boost, raw }
+                })
+                .sort((a, b) => b.score - a.score)
+
+            const context = scored
+                .filter((item) => item.raw >= EMBED_MIN)
+                .slice(0, CONTEXT_SENTENCES)
+
+            if (context.length === 0) {
+                return {
+                    answer: "I couldn't find that in the article.",
+                    source: "",
+                }
+            }
+
+            const contextSentences = context.map((item) => item.sentence)
+
+            return getAnswerer()
+                .then((answerer) => answerer(asked, contextSentences.join(" ")))
+                .then((output) => {
+                    if (!output || output.score < QA_MIN || !output.answer?.trim()) {
+                        return {
+                            answer: "I couldn't find that in the article.",
+                            source: "",
+                        }
+                    }
+
+                    const answer = output.answer.trim()
+                    return {
+                        answer,
+                        source: findSourceSentence(answer, contextSentences),
+                    }
+                })
+        })
+}
+
 function AskBox({ article, title = "", born = "", died = "", occupations = [], nationalities = [], birthPlace = "" }) {
     const [question, setQuestion] = useState("");
     const [messages, setMessages] = useState([])
@@ -184,24 +300,29 @@ function AskBox({ article, title = "", born = "", died = "", occupations = [], n
             ])
         }
 
-        const facts = [
-            born && `Born: ${born}`,
-            birthPlace && `Birth place: ${birthPlace}`,
-            died && `Died: ${died}`,
-            occupations.length > 0 && `Occupation: ${occupations.join(", ")}`,
-            nationalities.length > 0 && `Nationality: ${nationalities.join(", ")}`,
-        ].filter(Boolean).join("\n")
-        
-        const articleForAnswer = facts + "\n\n" + article
+        const articleForAnswer = buildArticleText({
+            article,
+            title,
+            born,
+            died,
+            occupations,
+            nationalities,
+            birthPlace,
+        })
 
-        fetch("/api/ask", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ question: asked, article: articleForAnswer }),
-          })
-            .then((response) => response.json())
-            .then((data) => reply(data.answer))
-            .catch(() => reply("Something went wrong. Try asking again."))
+        // GitHub Pages has no /api/ask. Use the browser models there.
+        // In local `npm run dev`, try Gemini first, then fall back.
+        const serverAsk = import.meta.env.DEV
+            ? askServer(asked, articleForAnswer)
+            : Promise.reject(new Error("skip server"))
+
+        serverAsk
+            .then((answer) => reply(answer))
+            .catch(() =>
+                askLocally(asked, articleForAnswer, title)
+                    .then(({ answer, source }) => reply(answer, source))
+                    .catch(() => reply("Something went wrong. Try asking again."))
+            )
     }
 
     return (

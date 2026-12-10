@@ -26,8 +26,9 @@ function fetchFacts(qid) {
                 const diedClaim = claims.P570 && claims.P570[0]
                 const occupationIds = readQids(claims, "P106")
                 const nationalityIds = readQids(claims, "P27")
+                const birthPlaceIds = readQids(claims, "P19")
 
-                return fetchLabels([...occupationIds, ...nationalityIds]).then((labels) => {
+                return fetchLabels([...occupationIds, ...nationalityIds, ...birthPlaceIds]).then((labels) => {
                 const noisy = new Set([
                     "statelessness",
                     "cisleithania",
@@ -43,11 +44,14 @@ function fetchFacts(qid) {
                     .filter(Boolean)
                     .filter((label) => !noisy.has(label.toLowerCase()))
                     .slice(0, 3)
+
+                const birthPlace = birthPlaceIds.map((id) => labels[id]).filter(Boolean)[0] || ""
                 return {
                     born: formatFactDate(bornClaim ? bornClaim.mainsnak.datavalue.value.time : ""),
                     died: formatFactDate(diedClaim ? diedClaim.mainsnak.datavalue.value.time : ""),
                     occupations,
                     nationalities,
+                    birthPlace,
                 }
                 })
             })

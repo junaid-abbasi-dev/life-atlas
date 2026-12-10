@@ -4,7 +4,7 @@ import AskBox from "./AskBox";
 import { fetchSectionText } from "../api/wikipedia";
 import { useState } from "react";
 
-function ProfileHeader({ title, description, summary, imageUrl, fullText, born, died, occupations, nationalities, factsReady, pageviews, sections }) {
+function ProfileHeader({ title, description, summary, imageUrl, fullText, born, died, occupations, nationalities, birthPlace, factsReady, pageviews, sections }) {
     const [openId, setOpenId] = useState("")
     const [sectionText, setSectionText] = useState([])
 
@@ -76,7 +76,15 @@ function ProfileHeader({ title, description, summary, imageUrl, fullText, born, 
                     )}
                 </div>
             ))}
-            <AskBox key={title} article={fullText} title={title} />
+            <AskBox 
+            key={title} 
+            article={fullText} 
+            title={title}
+            born={born}
+            died={died}
+            occupations={occupations}
+            nationalities={nationalities}
+            birthPlace={birthPlace} />
 
             <p>
             Text from{" "}

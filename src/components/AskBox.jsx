@@ -144,7 +144,7 @@ function findSourceSentence(answer, sentences) {
     return bestHits > 0 ? best : (sentences[0] || "")
 }
 
-function AskBox({ article, title = "" }) {
+function AskBox({ article, title = "", born = "", died = "", occupations = [], nationalities = [], birthPlace = "" }) {
     const [question, setQuestion] = useState("");
     const [messages, setMessages] = useState([])
     const [loading, setLoading] = useState(false)
@@ -184,84 +184,24 @@ function AskBox({ article, title = "" }) {
             ])
         }
 
-        const words = questionWords(asked)
-        const sentences = splitSentences(article)
-        const focus = retrievalWords(words, sentences)
+        const facts = [
+            born && `Born: ${born}`,
+            birthPlace && `Birth place: ${birthPlace}`,
+            died && `Died: ${died}`,
+            occupations.length > 0 && `Occupation: ${occupations.join(", ")}`,
+            nationalities.length > 0 && `Nationality: ${nationalities.join(", ")}`,
+        ].filter(Boolean).join("\n")
+        
+        const articleForAnswer = facts + "\n\n" + article
 
-        // If a content word from the question never appears in the article,
-        // prefer "I couldn't find that" over guessing from a partial match
-        // (e.g. "favourite colour" matching only the word "colour").
-        const absent = words.filter((word) =>
-            !sentences.some((sentence) => keywordCount(sentence, [word]) > 0)
-        )
-        if (absent.length > 0) {
-            reply("I couldn't find that in the article.")
-            return
-        }
-
-        const ranked = sentences
-            .map((sentence) => ({
-                sentence,
-                focus: focus.length === 0 ? 1 : keywordCount(sentence, focus),
-                broad: words.length === 0 ? 0 : keywordCount(sentence, words),
-            }))
-            .filter((item) => item.focus > 0)
-            .sort((a, b) => b.focus - a.focus || b.broad - a.broad)
-            .slice(0, 40)
-            .map((item) => item.sentence)
-
-        if (ranked.length === 0) {
-            reply("I couldn't find that in the article.")
-            return
-        }
-
-        const focusWeight = focus.length <= 1 ? 0.25 : 0.55
-        const fullWeight = 1 - focusWeight
-
-        getEmbedder().then((extractor) => {
-            return Promise.all([
-                extractor(asked, { pooling: "mean", normalize: true }),
-                extractor(focus.join(" ") || asked, { pooling: "mean", normalize: true }),
-                extractor(ranked, { pooling: "mean", normalize: true }),
-            ])
-        }).then(([fullOutput, focusOutput, sentenceOutput]) => {
-            const fullScores = cosineScores(fullOutput.data, sentenceOutput)
-            const focusScores = cosineScores(focusOutput.data, sentenceOutput)
-
-            const scored = ranked
-                .map((sentence, index) => {
-                    const raw = fullWeight * fullScores[index] + focusWeight * focusScores[index]
-                    const boost = 0.08 * keywordCount(sentence, focus) + phraseBoost(sentence, asked, title)
-                    return { sentence, score: raw + boost, raw }
-                })
-                .sort((a, b) => b.score - a.score)
-
-            const context = scored
-                .filter((item) => item.raw >= EMBED_MIN)
-                .slice(0, CONTEXT_SENTENCES)
-
-            if (context.length === 0) {
-                reply("I couldn't find that in the article.")
-                return
-            }
-
-            const contextSentences = context.map((item) => item.sentence)
-
-            return getAnswerer().then((answerer) => {
-                return answerer(asked, contextSentences.join(" "))
-            }).then((output) => {
-                if (!output || output.score < QA_MIN || !output.answer?.trim()) {
-                    reply("I couldn't find that in the article.")
-                    return
-                }
-
-                const answer = output.answer.trim()
-                const source = findSourceSentence(answer, contextSentences)
-                reply(answer, source)
-            })
-        }).catch(() => {
-            reply("Something went wrong. Try asking again.")
-        })
+        fetch("/api/ask", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question: asked, article: articleForAnswer }),
+          })
+            .then((response) => response.json())
+            .then((data) => reply(data.answer))
+            .catch(() => reply("Something went wrong. Try asking again."))
     }
 
     return (

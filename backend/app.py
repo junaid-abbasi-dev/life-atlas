@@ -1,8 +1,11 @@
 from flask import Flask, jsonify, request
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
-from sqlalchemy import text
 from urllib import request as urlrequest, error
+from werkzeug.security import check_password_hash, generate_password_hash
+from datetime import datetime, timedelta, timezone
+from sqlalchemy import inspect, text
+import jwt
 import json
 import os
 
@@ -20,11 +23,18 @@ class Person(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String, nullable=False)
     image_url = db.Column(db.String)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"))
 
 class Note(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     body = db.Column(db.String, nullable=False)
     person_id = db.Column(db.Integer, db.ForeignKey("person.id"), nullable=False)
+
+class User(db.Model):
+    __tablename__ = "users"
+    id = db.Column(db.Integer, primary_key=True)
+    email = db.Column(db.String, unique=True, nullable=False)
+    password_hash = db.Column(db.String, nullable=False)
 
 
 def person_json(person):
@@ -35,11 +45,13 @@ def person_json(person):
     }
 with app.app_context():
     db.create_all()
-    if database_url.startswith("sqlite"):
-        columns = [row[1] for row in db.session.execute(text("PRAGMA table_info(person)"))]
-        if "image_url" not in columns:
-            db.session.execute(text("ALTER TABLE person ADD COLUMN image_url VARCHAR"))
-            db.session.commit()
+    columns = [column["name"] for column in inspect(db.engine).get_columns("person")]
+    if "image_url" not in columns:
+        db.session.execute(text("ALTER TABLE person ADD COLUMN image_url VARCHAR"))
+        db.session.commit()
+    if "user_id" not in columns:
+        db.session.execute(text("ALTER TABLE person ADD COLUMN user_id INTEGER"))
+        db.session.commit()
 
 @app.get("/people")
 def people():
@@ -164,3 +176,38 @@ def ask():
         part["text"] for part in parts if part.get("text") and not part.get("thought")
     )
     return jsonify({"answer": answer})
+
+@app.post("/signup")
+def signup():
+    data = request.get_json() or {}
+    email = (data.get("email") or "").strip().lower()
+    password = data.get("password") or ""
+    if not email or not password:
+        return jsonify({"error": "Email and password are required"}), 400
+    if User.query.filter_by(email=email).first():
+        return jsonify({"error": "An account with that email already exists"}), 400
+    user = User(email=email, password_hash=generate_password_hash(password))
+    db.session.add(user)
+    db.session.commit()
+    return jsonify({"id": user.id, "email": user.email}), 201
+
+@app.post("/login")
+def login():
+    data = request.get_json() or {}
+    email = (data.get("email") or "").strip().lower()
+    password = data.get("password") or ""
+    user = User.query.filter_by(email=email).first() if email and password else None
+    if user is None or not check_password_hash(user.password_hash, password):
+        return jsonify({"error": "Email or password is wrong"}), 401
+    secret = os.environ.get("JWT_SECRET")
+    if not secret:
+        return jsonify({"error": "Sign-in is not configured"}), 500
+    token = jwt.encode(
+        {
+            "sub": str(user.id),
+            "exp": datetime.now(timezone.utc) + timedelta(days=7),
+        },
+        secret,
+        algorithm="HS256",
+    )
+    return jsonify({"token": token, "id": user.id, "email": user.email})

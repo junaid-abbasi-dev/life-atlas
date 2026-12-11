@@ -8,7 +8,12 @@ import os
 
 app = Flask(__name__)
 CORS(app)
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///lifeatlas.db"
+
+database_url = os.environ.get("DATABASE_URL", "sqlite:///lifeatlas.db")
+if database_url.startswith("postgres://"):
+    database_url = "postgresql+psycopg://" + database_url[len("postgres://"):]
+app.config["SQLALCHEMY_DATABASE_URI"] = database_url
+
 db = SQLAlchemy(app)
 
 class Person(db.Model):
@@ -28,13 +33,13 @@ def person_json(person):
         "title": person.title,
         "image_url": person.image_url or "",
     }
-
 with app.app_context():
     db.create_all()
-    columns = [row[1] for row in db.session.execute(text("PRAGMA table_info(person)"))]
-    if "image_url" not in columns:
-        db.session.execute(text("ALTER TABLE person ADD COLUMN image_url VARCHAR"))
-        db.session.commit()
+    if database_url.startswith("sqlite"):
+        columns = [row[1] for row in db.session.execute(text("PRAGMA table_info(person)"))]
+        if "image_url" not in columns:
+            db.session.execute(text("ALTER TABLE person ADD COLUMN image_url VARCHAR"))
+            db.session.commit()
 
 @app.get("/people")
 def people():

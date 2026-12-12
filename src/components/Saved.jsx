@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom"
 import { fetchSummary } from "../api/wikipedia.js"
+import Account, { authHeaders, readSession } from "./Account"
 
 const apiUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:5555"
 
@@ -9,9 +10,9 @@ function PersonNotes({ personId }) {
     const [editingId, setEditingId] = useState(null)
 
     useEffect(() => {
-        fetch(`${apiUrl}/people/${personId}/notes`)
-            .then((response) => response.json())
-            .then((data) => setNotes(data))
+        fetch(`${apiUrl}/people/${personId}/notes`, { headers: authHeaders() })
+            .then((response) => response.ok ? response.json() : [])
+            .then((data) => setNotes(Array.isArray(data) ? data : []))
     }, [personId])
 
     function addNote(event) {
@@ -20,18 +21,19 @@ function PersonNotes({ personId }) {
         if (!text) return
         fetch(`${apiUrl}/people/${personId}/notes`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: authHeaders({ "Content-Type": "application/json" }),
             body: JSON.stringify({ body: text }),
         })
-            .then((response) => response.json())
+            .then((response) => response.ok ? response.json() : null)
             .then((note) => {
+                if (!note) return
                 setNotes((current) => [...current, note])
                 event.target.reset()
             })
     }
 
     function removeNote(id) {
-        fetch(`${apiUrl}/notes/${id}`, { method: "DELETE" })
+        fetch(`${apiUrl}/notes/${id}`, { method: "DELETE", headers: authHeaders() })
             .then(() => {
                 setNotes((current) => current.filter((note) => note.id !== id))
             })
@@ -43,11 +45,12 @@ function PersonNotes({ personId }) {
         if (!text) return
         fetch(`${apiUrl}/notes/${id}`, {
             method: "PATCH",
-            headers: { "Content-Type": "application/json" },
+            headers: authHeaders({ "Content-Type": "application/json" }),
             body: JSON.stringify({ body: text }),
         })
-            .then((response) => response.json())
+            .then((response) => response.ok ? response.json() : null)
             .then((updated) => {
+                if (!updated) return
                 setNotes((current) => current.map((note) => (
                     note.id === id ? updated : note
                 )))
@@ -163,15 +166,20 @@ function PersonCard({ person, onRemove, onSave }) {
 
 function Saved() {
     const [people, setPeople] = useState([])
+    const [email, setEmail] = useState(() => readSession().email)
 
     useEffect(() => {
-        fetch(`${apiUrl}/people`)
-            .then((response) => response.json())
-            .then((data) => setPeople(data))
-    }, [])
+        if (!email) {
+            setPeople([])
+            return
+        }
+        fetch(`${apiUrl}/people`, { headers: authHeaders() })
+            .then((response) => response.ok ? response.json() : [])
+            .then((data) => setPeople(Array.isArray(data) ? data : []))
+    }, [email])
 
     function removePerson(id) {
-        fetch(`${apiUrl}/people/${id}`, { method: "DELETE" })
+        fetch(`${apiUrl}/people/${id}`, { method: "DELETE", headers: authHeaders() })
             .then(() => {
                 setPeople((current) => current.filter((person) => person.id !== id))
             })
@@ -183,14 +191,15 @@ function Saved() {
         if (!text) return
         fetch(`${apiUrl}/people/${id}`, {
             method: "PATCH",
-            headers: { "Content-Type": "application/json" },
+            headers: authHeaders({ "Content-Type": "application/json" }),
             body: JSON.stringify({
                 title: text,
                 ...(imageUrl ? { image_url: imageUrl } : {}),
             }),
         })
-            .then((response) => response.json())
+            .then((response) => response.ok ? response.json() : null)
             .then((updated) => {
+                if (!updated) return
                 setPeople((current) => current.map((person) => (
                     person.id === id ? updated : person
                 )))
@@ -200,11 +209,16 @@ function Saved() {
     return (
         <main className="saved-page">
             <header className="saved-header">
-                <p className="saved-kicker">Library</p>
-                <h1>Your Saved</h1>
-                <p className="saved-lead">Access your favorite personalities and explore them anytime.</p>
+                <p className="saved-kicker">Account</p>
+                <h1>Your account</h1>
+                <p className="saved-lead">
+                    {email
+                        ? "Manage the articles and notes saved to this account."
+                        : "Sign in to manage your articles and notes."}
+                </p>
             </header>
-            {people.length === 0 ? (
+            <Account onSession={setEmail} />
+            {email && (people.length === 0 ? (
                 <div className="saved-empty">
                     <p>Your knowledge library starts here.</p>
                 </div>
@@ -225,7 +239,7 @@ function Saved() {
                         ))}
                     </ul>
                 </>
-            )}
+            ))}
         </main>
     )
 }

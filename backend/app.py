@@ -8,6 +8,9 @@ from sqlalchemy import inspect, text
 import jwt
 import json
 import os
+from dotenv import load_dotenv
+
+load_dotenv(override=True)
 
 app = Flask(__name__)
 CORS(app)
@@ -53,25 +56,59 @@ with app.app_context():
         db.session.execute(text("ALTER TABLE person ADD COLUMN user_id INTEGER"))
         db.session.commit()
 
+def current_user():
+    header = request.headers.get("Authorization", "")
+    if not header.startswith("Bearer "):
+        return None
+    secret = os.environ.get("JWT_SECRET")
+    if not secret:
+        return None
+    try:
+        payload = jwt.decode(header[7:], secret, algorithms=["HS256"])
+        user_id = int(payload.get("sub"))
+    except (jwt.PyJWTError, TypeError, ValueError):
+        return None
+    return User.query.get(user_id)
+
+def owned_person(user, person_id):
+    person = Person.query.get(person_id)
+    if person is None or person.user_id != user.id:
+        return None
+    return person
+
+def note_json(note):
+    return {"id": note.id, "body": note.body, "person_id": note.person_id}
+
 @app.get("/people")
 def people():
-    rows = Person.query.all()
+    user = current_user()
+    if user is None:
+        return jsonify({"error": "Sign in required"}), 401
+    rows = Person.query.filter_by(user_id=user.id).all()
     return jsonify([person_json(person) for person in rows])
 
 @app.post("/people")
 def add_person():
-    data = request.get_json()
-    person = Person(title=data["title"], image_url=data.get("image_url") or None)
+    user = current_user()
+    if user is None:
+        return jsonify({"error": "Sign in required"}), 401
+    data = request.get_json() or {}
+    if not data.get("title"):
+        return jsonify({"error": "Title is required"}), 400
+    person = Person(title=data["title"], image_url=data.get("image_url") or None, user_id=user.id)
     db.session.add(person)
     db.session.commit()
     return jsonify(person_json(person)), 201
 
 @app.patch("/people/<int:person_id>")
 def update_person(person_id):
-    person = Person.query.get(person_id)
+    user = current_user()
+    if user is None:
+        return jsonify({"error": "Sign in required"}), 401
+    person = owned_person(user, person_id)
     if person is None:
         return jsonify({"error": "Person not found"}), 404
-    data = request.get_json()
+    data = request.get_json() or {}
     if data.get("title"):
         person.title = data["title"]
     if data.get("image_url"):
@@ -81,7 +118,10 @@ def update_person(person_id):
 
 @app.delete("/people/<int:person_id>")
 def delete_person(person_id):
-    person = Person.query.get(person_id)
+    user = current_user()
+    if user is None:
+        return jsonify({"error": "Sign in required"}), 401
+    person = owned_person(user, person_id)
     if person is None:
         return jsonify({"error": "Person not found"}), 404
 
@@ -93,45 +133,53 @@ def delete_person(person_id):
 
 @app.post("/people/<int:person_id>/notes")
 def add_note(person_id):
-    person = Person.query.get(person_id)
+    user = current_user()
+    if user is None:
+        return jsonify({"error": "Sign in required"}), 401
+    person = owned_person(user, person_id)
     if person is None:
         return jsonify({"error": "Person not found"}), 404
-    data = request.get_json()
+    data = request.get_json() or {}
+    if not data.get("body"):
+        return jsonify({"error": "Note is required"}), 400
     note = Note(body=data["body"], person_id=person.id)
     db.session.add(note)
     db.session.commit()
-    return jsonify({
-        "id": note.id,
-        "body": note.body,
-        "person_id": note.person_id,
-    }), 201
+    return jsonify(note_json(note)), 201
 
 @app.get("/people/<int:person_id>/notes")
 def get_notes(person_id):
-    rows = Note.query.filter_by(person_id=person_id).all()
-    return jsonify([
-        {"id": note.id, "body": note.body, "person_id": note.person_id}
-        for note in rows
-    ])
+    user = current_user()
+    if user is None:
+        return jsonify({"error": "Sign in required"}), 401
+    person = owned_person(user, person_id)
+    if person is None:
+        return jsonify({"error": "Person not found"}), 404
+    rows = Note.query.filter_by(person_id=person.id).all()
+    return jsonify([note_json(note) for note in rows])
 
 @app.patch("/notes/<int:note_id>")
 def update_note(note_id):
+    user = current_user()
+    if user is None:
+        return jsonify({"error": "Sign in required"}), 401
     note = Note.query.get(note_id)
-    if note is None:
+    if note is None or owned_person(user, note.person_id) is None:
         return jsonify({"error": "Note not found"}), 404
-    data = request.get_json()
+    data = request.get_json() or {}
+    if not data.get("body"):
+        return jsonify({"error": "Note is required"}), 400
     note.body = data["body"]
     db.session.commit()
-    return jsonify({
-        "id": note.id,
-        "body": note.body,
-        "person_id": note.person_id,
-    })
+    return jsonify(note_json(note))
 
 @app.delete("/notes/<int:note_id>")
 def delete_note(note_id):
+    user = current_user()
+    if user is None:
+        return jsonify({"error": "Sign in required"}), 401
     note = Note.query.get(note_id)
-    if note is None:
+    if note is None or owned_person(user, note.person_id) is None:
         return jsonify({"error": "Note not found"}), 404
     db.session.delete(note)
     db.session.commit()

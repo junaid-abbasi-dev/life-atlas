@@ -3,3 +3,4 @@ flask-cors
 flask-sqlalchemy
 psycopg[binary]
 PyJWT
+python-dotenv

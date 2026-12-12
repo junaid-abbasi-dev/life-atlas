@@ -5,9 +5,10 @@ import ProfileHeader from './components/ProfileHeader'
 import { fetchSummary, fetchArticle, fetchSection } from './api/wikipedia.js'
 import fetchFacts from './api/wikidata.js'
 import fetchPageviews from './api/pageviews.js'
-import { Routes, Route, NavLink, useNavigate, useMatch } from 'react-router-dom'
+import { Routes, Route, NavLink, Navigate, useNavigate, useMatch } from 'react-router-dom'
 
 import Saved from "./components/Saved"
+import { authHeaders, readSession } from "./components/Account"
 
 const apiUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:5555"
 
@@ -21,6 +22,41 @@ function writeRecent(title) {
   const next = [title, ...readRecent().filter((item) => item !== title)].slice(0, 5)
   localStorage.setItem("lifeatlas.recent", JSON.stringify(next))
   return next
+}
+
+function Home({ recent, openArticle }) {
+  const email = readSession().email
+
+  return (
+    <main className="home">
+      <div className="home-panel">
+        <p className="home-kicker">{email ? "Welcome back" : "Wikipedia, then ask"}</p>
+        <h1>LifeAtlas AI</h1>
+        <p className="home-lead">
+          {email ? `Signed in as ${email}.` : "Find a person and ask about their life."}
+        </p>
+        <SearchBar onSelect={openArticle} />
+        {recent.length > 0 && (
+          <div className="recent-block">
+            <p className="recent-label">Recent searches</p>
+            <ul className="suggestions recent-suggestions">
+              {recent.map((title) => (
+                <li key={title}>
+                  <button
+                    type="button"
+                    className="suggestion"
+                    onClick={() => openArticle(title)}
+                  >
+                    {title}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </main>
+  )
 }
 
 function App() {
@@ -107,11 +143,11 @@ function App() {
   }
 
   function savePerson() {
-    if (!selectedTitle || savedTitle === selectedTitle) return
+    if (!selectedTitle || savedTitle === selectedTitle || !readSession().token) return
     const title = selectedTitle
     fetch(`${apiUrl}/people`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ title, image_url: imageUrl }),
     }).then((response) => {
       if (response.ok) setSavedTitle(title)
@@ -138,39 +174,12 @@ function App() {
       <nav className="side-nav">
         <NavLink to="/" end>Home</NavLink>
         <NavLink to="/explore">Explore</NavLink>
-        <NavLink to="/saved">Saved</NavLink>
+        <NavLink to="/account">Account</NavLink>
         <NavLink to="/about">About</NavLink>
       </nav>
 
       <Routes>
-        <Route path='/' element={
-          <main className="home">
-          <div className="home-panel">
-            <p className="home-kicker">Wikipedia, then ask</p>
-            <h1>LifeAtlas AI</h1>
-            <p className="home-lead">Find a person and ask about their life.</p>
-            <SearchBar onSelect={openArticle} />
-            {recent.length > 0 && (
-            <div className="recent-block">
-              <p className="recent-label">Recent searches</p>
-              <ul className="suggestions recent-suggestions">
-                {recent.map((title) => (
-                  <li key={title}>
-                    <button
-                      type="button"
-                      className="suggestion"
-                      onClick={() => openArticle(title)}
-                    >
-                      {title}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          </div>
-        </main>
-        }/>
+        <Route path='/' element={<Home recent={recent} openArticle={openArticle} />} />
 
       <Route path='/article/:title' element={
         <main className='article'>
@@ -182,7 +191,8 @@ function App() {
               type="button"
               className="save-article"
               onClick={savePerson}
-              disabled={!selectedTitle || savedTitle === selectedTitle}
+              disabled={!selectedTitle || savedTitle === selectedTitle || !readSession().token}
+              title={readSession().token ? "Save this article" : "Sign in to save"}
             >
               {savedTitle === selectedTitle ? "Saved" : "Save"}
             </button>
@@ -213,7 +223,8 @@ function App() {
         </main>
         }/>
         <Route path="/explore" element={<main><h1>Explore</h1></main>} />
-        <Route path="/saved" element={<Saved />} />
+        <Route path="/account" element={<Saved />} />
+        <Route path="/saved" element={<Navigate to="/account" replace />} />
         <Route path="/about" element={<main><h1>About</h1></main>} /> 
       </Routes>
     </div>

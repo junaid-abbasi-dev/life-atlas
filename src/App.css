@@ -512,22 +512,6 @@ line-height: 1.45;
 margin: 0;
 overflow-wrap: anywhere;
 }
-.chat-source {
-margin: 0.55rem 0 0;
-padding-top: 0.5rem;
-border-top: 1px solid rgba(138, 160, 173, 0.35);
-color: var(--muted);
-font-size: 0.8rem;
-line-height: 1.45;
-}
-.chat-source-label {
-display: block;
-margin-bottom: 0.2rem;
-color: #b7c8d1;
-font-size: 0.72rem;
-letter-spacing: 0.04em;
-text-transform: uppercase;
-}
 .chat-you {
 margin-left: auto;
 background: var(--red);

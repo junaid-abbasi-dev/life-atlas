@@ -13,16 +13,16 @@ Live site: [https://junaid-abbasi-dev.github.io/life-atlas/](https://junaid-abba
 - Open a section, such as Biography or Work, and read its text.
 - Ask a question in the chat. The reply is written from that article.
 - Return to a recent search. The last five titles stay in the browser after a refresh.
-- Save the open article. The Saved page lists those people.
+- Save the open article. The Account page lists those people.
 - Rename or remove a saved person, and add, edit, or delete that person's notes.
 
-A sidebar links to Home, Explore, Saved, and About. Explore and About are headings for now. Home is the search page.
+A sidebar links to Home, Explore, Account, and About. Explore and About are headings for now. Home is the search page. `/saved` redirects to Account.
 
 The LifeAtlas logo on an article returns to the homepage. Each person has a shareable `/article/...` URL. The build copies `index.html` to `404.html` so GitHub Pages can open or refresh those routes.
 
 ## How a search becomes a page
 
-The homepage, the article, and Saved are routes in the same React app. The article title comes from the URL, `/article/:title`. An empty match is the homepage.
+The homepage, the article, and Account are routes in the same React app. The article title comes from the URL, `/article/:title`. An empty match is the homepage.
 
 Choosing a result navigates to that article. The new title starts these Wikipedia requests at the same time:
 
@@ -38,9 +38,9 @@ Each response updates the page as it arrives, so the name can show before the ch
 
 ## How a question is answered
 
-The chat in `src/components/AskBox.jsx` sends the question to `POST /api/ask` on the Vite dev server. That route lives in `vite.config.js` and calls `answerFromArticle` in `src/server/answer.js`. The function asks Gemini (`gemini-3.5-flash`) to answer only from the article text, plus the born, birth place, died, occupation, and nationality lines already on the page.
+The chat in `src/components/AskBox.jsx` sends the question to Flask with `POST /api/ask`. The address is `VITE_API_URL` when that variable is set, and `http://127.0.0.1:5555` otherwise. The route lives in `backend/app.py`. It asks Gemini (`gemini-3.5-flash`) to answer only from the article text, plus the born, birth place, died, occupation, and nationality lines already on the page.
 
-`GEMINI_API_KEY` is read from `.env` while Vite starts. The name does not begin with `VITE_`, so the key stays on your computer and is not copied into the browser bundle. `.env` is gitignored. This route exists during `npm run dev`. The GitHub Pages build does not include it.
+`GEMINI_API_KEY` is read from `.env` when Flask starts. The name does not begin with `VITE_`, so the key stays on the server and is not copied into the browser bundle. `.env` is gitignored. The GitHub Pages build only receives the public Flask address, through the `VITE_API_URL` secret on the build.
 
 Closing the chat, or opening another person, drops a reply that is still in progress.
 
@@ -48,7 +48,7 @@ Closing the chat, or opening another person, drops a reply that is still in prog
 
 Flask in `backend/app.py` stores two related tables in SQLite. A `Person` has an id and a title. A `Note` has an id, a body, and a `person_id` that points at one person. The database file is `backend/instance/lifeatlas.db`. `create_all()` creates the tables when the app starts.
 
-The Save button on an article sends `POST /people` with that article's title. The Saved page then:
+The Save button on an article sends `POST /people` with that article's title. The Account page then:
 
 - lists people with `GET /people`
 - opens a person's article from the name link
@@ -78,7 +78,7 @@ Save, notes, and rename need Flask in a second terminal, from the project root:
 python3 -m flask --app backend/app run --debug --port 5555
 ```
 
-Install `flask`, `flask-cors`, and `flask-sqlalchemy` first if that command cannot import them. The React app calls `http://127.0.0.1:5555`. Asking a question also needs `GEMINI_API_KEY` in `.env`.
+Install the packages in `requirements.txt` first if that command cannot import them. The React app calls `http://127.0.0.1:5555` unless `VITE_API_URL` is set. Asking a question needs Flask running, with `GEMINI_API_KEY` in `.env`. Flask loads that file on startup.
 
 Other scripts:
 
@@ -92,22 +92,21 @@ npm run lint
 
 ```text
 backend/
-  app.py                       # Flask models and person/note routes
+  app.py                       # Flask models, accounts, notes, and /api/ask
   instance/lifeatlas.db        # local SQLite database
 src/
   main.jsx                     # mounts App
   App.jsx                      # routes, profile data, save button
   App.css                      # layout, including the phone layout
   index.css                    # colors and fonts
-  server/
-    answer.js                  # Gemini request used by /api/ask
   components/
     SearchBar.jsx              # Wikipedia search box
     ProfileHeader.jsx          # article layout and section buttons
     QuickFacts.jsx             # born, died, occupation, nationality
     PageViewsChart.jsx         # 30-day and 90-day chart
-    AskBox.jsx                 # chat
-    Saved.jsx                  # saved people and their notes
+    AskBox.jsx                 # chat; posts to Flask /api/ask
+    Account.jsx                # sign up, sign in, and the session token
+    Saved.jsx                  # the Account page: saved people and notes
   api/
     wikipedia.js               # summary, full text, sections
     wikidata.js                # dates, birth place, occupation, nationality
@@ -117,7 +116,7 @@ public/
 .github/workflows/deploy.yml   # builds and publishes the site
 ```
 
-`src/App.jsx` owns the profile data and passes it down as props. `SearchBar` only reports the title you picked. `ProfileHeader` lays the article out and fetches a section when you open it. `AskBox` receives the article text and the facts, then posts them to `/api/ask`. `Saved.jsx` talks to Flask.
+`src/App.jsx` owns the profile data and passes it down as props. `SearchBar` only reports the title you picked. `ProfileHeader` lays the article out and fetches a section when you open it. `AskBox` receives the article text and the facts, then posts them to Flask `/api/ask`. `Account.jsx` and `Saved.jsx` talk to Flask for sign-in and for saved people.
 
 ## Phone layout
 
@@ -125,7 +124,7 @@ Under 640 pixels wide, the name stacks above the life dates, chart dates shorten
 
 ## Deploy
 
-Pushes to `main` run `.github/workflows/deploy.yml`. The workflow installs dependencies with `npm ci`, runs `npm run build`, and publishes the `dist` folder to GitHub Pages. That build is the React site only. It does not start Flask, and it does not include `/api/ask`, so Save, notes, and Ask work on your computer while both local servers are running.
+Pushes to `main` run `.github/workflows/deploy.yml`. The workflow installs dependencies with `npm ci`, runs `npm run build`, and publishes the `dist` folder to GitHub Pages. That build is the React site only. Questions, accounts, and notes are handled by the Flask app hosted on Render. The build receives that public address as `VITE_API_URL`. The Gemini key stays on Render, not in the website.
 
 `vite.config.js` sets `base` to `/life-atlas/` with the trailing slash. That prefix is required so the built JavaScript, CSS, and favicon load from the project site instead of the domain root.
 
@@ -133,4 +132,4 @@ Pushes to `main` run `.github/workflows/deploy.yml`. The workflow installs depen
 
 Article text, photos, and section text come from [English Wikipedia](https://en.wikipedia.org/) and are licensed under [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/). Facts come from [Wikidata](https://www.wikidata.org/). View counts come from the [Wikimedia pageview API](https://wikimedia.org/api/rest_v1/).
 
-Questions are answered by [Gemini](https://ai.google.dev/gemini-api/docs) through the local `/api/ask` route. The chart uses [Recharts](https://recharts.org/). Saved people and notes use Flask, Flask-CORS, and Flask-SQLAlchemy.
+Questions are answered by [Gemini](https://ai.google.dev/gemini-api/docs) through Flask `POST /api/ask`. The chart uses [Recharts](https://recharts.org/). Accounts, saved people, and notes use Flask, Flask-CORS, and Flask-SQLAlchemy.

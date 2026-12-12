@@ -79,7 +79,6 @@ function ProfileHeader({ title, description, summary, imageUrl, fullText, born, 
             <AskBox 
             key={title} 
             article={fullText} 
-            title={title}
             born={born}
             died={died}
             occupations={occupations}

@@ -12,6 +12,8 @@ function ProfileHeader({ title, description, summary, imageUrl, fullText, born, 
         <>
             <div className="hero">
                 
+            <div className="hero-banner">
+            <div className="hero-copy">
             <div className="hero-top">
             <h2>{title}</h2>
             {(born || died) && (
@@ -21,20 +23,22 @@ function ProfileHeader({ title, description, summary, imageUrl, fullText, born, 
             )}
             </div>
                 {description && <p className="hero-lead">{description}</p>}
-                {summary && <p className="hero-summary">{summary}</p>}
-                {imageUrl && (
-                <div className="hero-photo">
-                    <img src={imageUrl} alt={title} className="portrait" />
-                </div>
-                )}
             </div>
-            <QuickFacts 
-                born={born} 
+            <QuickFacts
+                born={born}
                 died={died}
                 occupations={occupations}
                 nationalities={nationalities}
                 factsReady={factsReady}
             />
+            </div>
+                {imageUrl && (
+                <div className="hero-photo">
+                    <img src={imageUrl} alt={title} className="portrait" />
+                </div>
+                )}
+                {summary && <p className="hero-summary">{summary}</p>}
+            </div>
             <PageViewsChart points={pageviews} />
             {sections.map((section) => (
                 <div key={section.id}>

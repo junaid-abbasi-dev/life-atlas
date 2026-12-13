@@ -86,7 +86,7 @@ function fetchSectionText(title, sectionId) {
                 return listItems.slice(0, 40)
             }
             if (paragraphs.length > 0) {
-                return [...paragraphs, ...listItems.slice(0, 20)]
+                return paragraphs
             }
 
             const fallback = (doc.body.textContent || "")

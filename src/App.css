@@ -335,6 +335,36 @@ color: var(--ink);
 margin: 0 -24px;
 padding: 0;
 }
+.hero-banner {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 1.5rem 2.5rem;
+background: var(--red);
+color: var(--paper);
+}
+.hero-copy {
+flex: 1 1 auto;
+min-width: 0;
+}
+.hero-banner .facts {
+flex: 0 0 22rem;
+margin: 0;
+padding: 1.75rem 1.5rem 1.75rem 0;
+grid-template-columns: 6.75rem minmax(0, 1fr);
+}
+.hero-banner .facts dt {
+color: rgba(248, 247, 246, 0.75);
+}
+.hero-banner .facts dd {
+color: var(--paper);
+overflow-wrap: anywhere;
+}
+.hero-banner .facts-loading {
+margin: 0;
+padding: 1.75rem 1.5rem;
+color: var(--paper);
+}
 .hero-top,
 .hero-lead {
 background: var(--red);
@@ -358,10 +388,10 @@ padding: 0 1.5rem;
 box-sizing: border-box;
 }
 .hero .portrait {
-width: 100%;
-max-width: 100%;
+width: auto;
+max-width: 22rem;
 height: auto;
-max-height: none;
+max-height: 18rem;
 margin: 0 auto;
 border-radius: 0;
 display: block;
@@ -380,13 +410,14 @@ letter-spacing: -0.035em;
 line-height: 0.88;
 }
 .hero-summary {
-margin: 0;
+margin: 0 auto;
 padding: 1.5rem 1.5rem 0;
-max-width: 42rem;
+max-width: 40rem;
 font-family: var(--font-heading);
-font-size: 1.2rem;
-font-weight: 500;
+font-size: 1.6rem;
+font-weight: 400;
 line-height: 1.6;
+text-align: left;
 color: var(--ink);
 }
 .hero-top {
@@ -1021,6 +1052,16 @@ border: 1px solid var(--line);
     margin: 0 -16px;
     padding: 0;
   }
+  .hero-banner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+  }
+  .hero-banner .facts {
+    flex: 0 1 auto;
+    width: auto;
+    padding: 0.35rem 1rem 1.15rem;
+  }
   .hero h2 {
     font-size: clamp(2.4rem, 11vw, 3.6rem);
     line-height: 0.95;
@@ -1036,7 +1077,7 @@ border: 1px solid var(--line);
     padding-right: 1rem;
   }
   .hero-summary {
-    font-size: 1.05rem;
+    font-size: 1.4rem;
     padding-top: 1.15rem;
   }
   .hero-photo {

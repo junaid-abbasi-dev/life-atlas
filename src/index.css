@@ -10,7 +10,7 @@
   --line: #C1BEBC;
   --muted: #62615F;
 
-  --font-heading: "Fraunces", "Iowan Old Style", serif;
+  --font-heading: "Inter", sans-serif;
   --font-body: "IBM Plex Sans", sans-serif;
 }
 html {

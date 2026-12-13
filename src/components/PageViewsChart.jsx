@@ -44,18 +44,18 @@ function PageViewsChart({ points }) {
                   interval="preserveStartEnd"
                   minTickGap={24}
                   tickFormatter={narrow ? shortDate : undefined}
-                  tick={{ fill: "#62615F", fontSize: narrow ? 11 : 12 }}
-                  stroke="#C1BEBC"
+                  tick={{ fill: "var(--muted)", fontSize: narrow ? 11 : 12 }}
+                  stroke="var(--line)"
                 />
                 <Tooltip
-                  contentStyle={{ background: "#F8F7F6", border: "1px solid #C1BEBC", borderRadius: 0 }}
-                  labelStyle={{ color: "#070607" }}
-                  itemStyle={{ color: "#13208B" }}
+                  contentStyle={{ background: "var(--paper)", border: "1px solid var(--line)", borderRadius: 0 }}
+                  labelStyle={{ color: "var(--ink)" }}
+                  itemStyle={{ color: "var(--red)" }}
                   formatter={(value) => [value.toLocaleString(), "page views"]}
                 />
                 <YAxis
-                  tick={{ fill: "#62615F", fontSize: narrow ? 11 : 12 }}
-                  stroke="#C1BEBC"
+                  tick={{ fill: "var(--muted)", fontSize: narrow ? 11 : 12 }}
+                  stroke="var(--line)"
                   width={narrow ? 40 : 56}
                   tickFormatter={(value) =>
                     narrow && value >= 1000
@@ -69,12 +69,12 @@ function PageViewsChart({ points }) {
                           value: "views",
                           angle: -90,
                           position: "insideLeft",
-                          fill: "#62615F",
+                          fill: "var(--muted)",
                           fontSize: 12,
                         }
                   }
                 />
-                <Line dataKey="views" name="page views" stroke="#13208B" dot={false} />
+                <Line dataKey="views" name="page views" stroke="var(--red)" dot={false} />
             </LineChart>
             </ResponsiveContainer>
         </>

@@ -1,50 +1,31 @@
 function QuickFacts({ born, died, occupations, nationalities, factsReady }) {
-    const hasFacts = born || died || occupations.length > 0 || nationalities.length > 0
+    const facts = [
+        born && { label: "Born", value: born },
+        died && { label: "Died", value: died },
+        occupations.length > 0 && { label: "Occupation", value: occupations.join(", ") },
+        nationalities.length > 0 && { label: "Nationality", value: nationalities.join(", ") },
+    ].filter(Boolean)
 
-    if (!factsReady && !hasFacts) {
+    if (!factsReady && facts.length === 0) {
         return (
-            <p className="facts-loading" role="status">
-                Loading facts
-                <span className="chat-dots" aria-hidden="true">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                </span>
-            </p>
+            <section className="rail-card">
+                <p className="facts-loading" role="status">
+                    Loading facts
+                    <span className="chat-dots" aria-hidden="true">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </span>
+                </p>
+            </section>
         )
     }
 
-    if (!hasFacts) {
-        return null
-    }
-
-    return (
-        <dl className="facts">
-            {born && (
-                <>
-                    <dt>Born</dt>
-                    <dd>{born}</dd>
-                </>
-            )}
-            {died && (
-                <>
-                    <dt>Died</dt>
-                    <dd>{died}</dd>
-                </>
-            )}
-            {occupations.length > 0 && (
-                <>
-                    <dt>Occupation</dt>
-                    <dd>{occupations.join(", ")}</dd>
-                </>
-            )}
-            {nationalities.length > 0 && (
-                <>
-                    <dt>Nationality</dt>
-                    <dd>{nationalities.join(", ")}</dd>
-                </>
-            )}
-        </dl>
-    )
+    return facts.map((fact) => (
+        <section className="rail-card" key={fact.label}>
+            <p className="rail-label">{fact.label}</p>
+            <p className="rail-value">{fact.value}</p>
+        </section>
+    ))
 }
 export default QuickFacts;

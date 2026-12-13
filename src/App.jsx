@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from 'react'
 import './App.css'
 import SearchBar from './components/SearchBar'
 import ProfileHeader from './components/ProfileHeader'
+import QuickFacts from './components/QuickFacts'
+import PageViewsChart from './components/PageViewsChart'
 import { fetchSummary, fetchArticle, fetchSection } from './api/wikipedia.js'
 import fetchFacts from './api/wikidata.js'
 import fetchPageviews from './api/pageviews.js'
@@ -27,33 +29,45 @@ function writeRecent(title) {
 function Home({ recent, openArticle }) {
   const email = readSession().email
 
+  const continueTitle = recent[0]
+
   return (
     <main className="home">
-      <div className="home-panel">
-        <p className="home-kicker">{email ? "Welcome back" : "Wikipedia, then ask"}</p>
-        <h1>LifeAtlas AI</h1>
-        <p className="home-lead">
-          {email ? `Signed in as ${email}.` : "Find a person and ask about their life."}
-        </p>
-        <SearchBar onSelect={openArticle} />
-        {recent.length > 0 && (
-          <div className="recent-block">
-            <p className="recent-label">Recent searches</p>
-            <ul className="suggestions recent-suggestions">
-              {recent.map((title) => (
-                <li key={title}>
-                  <button
-                    type="button"
-                    className="suggestion"
-                    onClick={() => openArticle(title)}
-                  >
-                    {title}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+      <div className="article-layout">
+        <div className="article-main">
+          <SearchBar onSelect={openArticle} />
+          <p className="home-kicker">{email ? "Welcome back" : "Wikipedia, then ask"}</p>
+          <h1>LifeAtlas AI</h1>
+          <p className="home-lead">
+            {email ? `Signed in as ${email}.` : "Find a person and ask about their life."}
+          </p>
+          {continueTitle && (
+            <div className="continue-row">
+              <p className="rail-label">Continue</p>
+              <button type="button" className="continue-title" onClick={() => openArticle(continueTitle)}>
+                {continueTitle}
+              </button>
+            </div>
+          )}
+        </div>
+        <aside className="article-rail">
+          <section className="rail-card">
+            <p className="rail-label">Recent</p>
+            {recent.length === 0 ? (
+              <p className="rail-empty">People you open will show up here.</p>
+            ) : (
+              <ul className="rail-list">
+                {recent.map((title) => (
+                  <li key={title}>
+                    <button type="button" onClick={() => openArticle(title)}>
+                      {title}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </aside>
       </div>
     </main>
   )
@@ -75,6 +89,8 @@ function App() {
   const [readyTitle, setReadyTitle] = useState("")
   const [recent, setRecent] = useState(readRecent)
   const [savedTitle, setSavedTitle] = useState("")
+  const [navOpen, setNavOpen] = useState(false)
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme === "dark" ? "dark" : "light")
   const requestTitle = useRef("")
 
   const loading = Boolean(selectedTitle) && readyTitle !== selectedTitle
@@ -142,6 +158,13 @@ function App() {
     navigate("/")
   }
 
+  function toggleTheme() {
+    const next = theme === "dark" ? "light" : "dark"
+    document.documentElement.dataset.theme = next
+    localStorage.setItem("lifeatlas.theme", next)
+    setTheme(next)
+  }
+
   function savePerson() {
     if (!selectedTitle || savedTitle === selectedTitle || !readSession().token) return
     const title = selectedTitle
@@ -171,11 +194,52 @@ function App() {
 
   return (
     <div className="app-shell">
-      <nav className="side-nav">
-        <NavLink to="/" end>Home</NavLink>
-        <NavLink to="/explore">Explore</NavLink>
-        <NavLink to="/account">Account</NavLink>
-        <NavLink to="/about">About</NavLink>
+      <header className="theme-bar">
+        <button
+          type="button"
+          className="theme-toggle"
+          onClick={toggleTheme}
+          aria-pressed={theme === "dark"}
+          aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+        >
+          <span className="theme-icon" key={theme} aria-hidden="true">
+            {theme === "dark" ? (
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24">
+                <path d="M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5z" />
+              </svg>
+            )}
+          </span>
+        </button>
+      </header>
+      <div className="app-body">
+      <nav className={navOpen ? "side-nav is-open" : "side-nav"}>
+        <button
+          type="button"
+          className={navOpen ? "nav-toggle is-open" : "nav-toggle"}
+          aria-expanded={navOpen}
+          aria-controls="site-menu"
+          aria-label={navOpen ? "Close menu" : "Open menu"}
+          onClick={() => setNavOpen((open) => !open)}
+        >
+          <span className="sandwich" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+        </button>
+        {navOpen && (
+          <div id="site-menu" className="side-nav-links">
+            <NavLink to="/" end onClick={() => setNavOpen(false)}>Home</NavLink>
+            <NavLink to="/explore" onClick={() => setNavOpen(false)}>Explore</NavLink>
+            <NavLink to="/account" onClick={() => setNavOpen(false)}>Account</NavLink>
+            <NavLink to="/about" onClick={() => setNavOpen(false)}>About</NavLink>
+          </div>
+        )}
       </nav>
 
       <Routes>
@@ -183,43 +247,57 @@ function App() {
 
       <Route path='/article/:title' element={
         <main className='article'>
-          <div className="article-top">
-            <button type="button" className="home-button" onClick={goHome}>
-              Life<span>Atlas</span>
-            </button>
-            <button
-              type="button"
-              className="save-article"
-              onClick={savePerson}
-              disabled={!selectedTitle || savedTitle === selectedTitle || !readSession().token}
-              title={readSession().token ? "Save this article" : "Sign in to save"}
-            >
-              {savedTitle === selectedTitle ? "Saved" : "Save"}
-            </button>
-          </div>
-            <div className="article-search">
-              <SearchBar onSelect={openArticle} />
-            </div>
+          <div className="article-layout">
+            <div className="article-main">
+              <div className="article-top">
+                <button type="button" className="home-button" onClick={goHome}>
+                  Life<span>Atlas</span>
+                </button>
+                <button
+                  type="button"
+                  className="save-article"
+                  onClick={savePerson}
+                  disabled={!selectedTitle || savedTitle === selectedTitle || !readSession().token}
+                  title={readSession().token ? "Save this article" : "Sign in to save"}
+                >
+                  {savedTitle === selectedTitle ? "Saved" : "Save"}
+                </button>
+              </div>
+              <div className="article-search">
+                <SearchBar onSelect={openArticle} />
+              </div>
               {loading ? (
                 <div className="article-loading" role='status' aria-label='Loading this article'/>
               ) : (
                 <ProfileHeader
-                key={selectedTitle}
-                title={selectedTitle}
-                description={description}
-                summary={summary}
-                imageUrl={imageUrl}
-                fullText={fullText}
+                  key={selectedTitle}
+                  title={selectedTitle}
+                  description={description}
+                  summary={summary}
+                  imageUrl={imageUrl}
+                  fullText={fullText}
+                  born={facts.born}
+                  died={facts.died}
+                  occupations={facts.occupations}
+                  nationalities={facts.nationalities}
+                  birthPlace={facts.birthPlace}
+                  sections={sections}
+                />
+              )}
+            </div>
+            <aside className="article-rail">
+              <QuickFacts
                 born={facts.born}
                 died={facts.died}
                 occupations={facts.occupations}
                 nationalities={facts.nationalities}
                 factsReady={factsReady}
-                pageviews={pageviews}
-                sections={sections}
-                birthPlace={facts.birthPlace}
               />
-            )}
+              <section className="rail-card">
+                <PageViewsChart points={pageviews} />
+              </section>
+            </aside>
+          </div>
         </main>
         }/>
         <Route path="/explore" element={<main><h1>Explore</h1></main>} />
@@ -227,6 +305,7 @@ function App() {
         <Route path="/saved" element={<Navigate to="/account" replace />} />
         <Route path="/about" element={<main><h1>About</h1></main>} /> 
       </Routes>
+      </div>
     </div>
   )
 }

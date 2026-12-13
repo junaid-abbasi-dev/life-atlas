@@ -1,45 +1,41 @@
-import QuickFacts from "./QuickFacts";
-import PageViewsChart from "./PageViewsChart";
 import AskBox from "./AskBox";
 import { fetchSectionText } from "../api/wikipedia";
 import { useState } from "react";
 
-function ProfileHeader({ title, description, summary, imageUrl, fullText, born, died, occupations, nationalities, birthPlace, factsReady, pageviews, sections }) {
+function ProfileHeader({ title, description, summary, imageUrl, fullText, born, died, occupations, nationalities, birthPlace, sections }) {
     const [openId, setOpenId] = useState("")
     const [sectionText, setSectionText] = useState([])
 
     return (
         <>
             <div className="hero">
-                
-            <div className="hero-banner">
-            <div className="hero-copy">
             <div className="hero-top">
             <h2>{title}</h2>
-            {(born || died) && (
+            </div>
+            <div className="hero-meta">
+                {description && <p className="hero-lead">{description}</p>}
+                {(born || died) && (
                 <p className="hero-years">
                 {born}{born && died ? " — " : ""}{died}
                 </p>
-            )}
+                )}
             </div>
-                {description && <p className="hero-lead">{description}</p>}
-            </div>
-            <QuickFacts
-                born={born}
-                died={died}
-                occupations={occupations}
-                nationalities={nationalities}
-                factsReady={factsReady}
-            />
-            </div>
+            {(imageUrl || summary) && (
+            <section className="hero-intro">
                 {imageUrl && (
                 <div className="hero-photo">
                     <img src={imageUrl} alt={title} className="portrait" />
                 </div>
                 )}
-                {summary && <p className="hero-summary">{summary}</p>}
+                {summary && (
+                <p className="hero-summary">
+                    <span className="quote-mark" aria-hidden="true">“</span>
+                    {summary}
+                </p>
+                )}
+            </section>
+            )}
             </div>
-            <PageViewsChart points={pageviews} />
             {sections.map((section) => (
                 <div key={section.id}>
                     <button

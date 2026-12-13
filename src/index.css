@@ -1,17 +1,38 @@
 :root {
-  --paper: #F8F7F6;
-  --ink: #070607;
-  --bg: #F8F7F6;
-  --panel: #F8F7F6;
+  color-scheme: light;
+  --paper: #FFFFFF;
+  --ink: #000000;
+  --bg: #FFFFFF;
+  --panel: #FFFFFF;
   --raised: #FFFFFF;
-  --field: #F8F7F6;
-  --red: #13208B;
-  --navy: #000867;
-  --line: #C1BEBC;
-  --muted: #62615F;
+  --field: #FFFFFF;
+  --red: #1A8917;
+  --navy: #000000;
+  --line: #E6E6E6;
+  --muted: #6B6B6B;
+  --wash: #F2F2F2;
+  --on-accent: #FFFFFF;
+  --error: #8C2F2F;
+  --shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
 
   --font-heading: "Inter", sans-serif;
-  --font-body: "IBM Plex Sans", sans-serif;
+  --font-body: "Inter", sans-serif;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #000000;
+  --ink: #FFFFFF;
+  --bg: #000000;
+  --panel: #000000;
+  --raised: #000000;
+  --field: #000000;
+  --navy: #FFFFFF;
+  --line: #2A2A2A;
+  --muted: #A8A8A8;
+  --wash: #141414;
+  --error: #F0A0A0;
+  --shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
 }
 html {
   background: var(--bg);

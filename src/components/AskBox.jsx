@@ -3,16 +3,22 @@ import { useState, useEffect, useRef } from "react";
 const apiUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:5555"
 
 function AskBox({ article, born = "", died = "", occupations = [], nationalities = [], birthPlace = "" }) {
+    const [open, setOpen] = useState(false)
     const [question, setQuestion] = useState("");
     const [messages, setMessages] = useState([])
     const [loading, setLoading] = useState(false)
     const requestId = useRef(0)
     const windowRef = useRef(null)
+    const inputRef = useRef(null)
 
     useEffect(() => {
         const node = windowRef.current
         if (node) node.scrollTop = node.scrollHeight
-    }, [messages, loading])
+    }, [messages, loading, open])
+
+    useEffect(() => {
+        if (open && inputRef.current) inputRef.current.focus()
+    }, [open])
 
     useEffect(() => {
         return () => {
@@ -63,50 +69,67 @@ function AskBox({ article, born = "", died = "", occupations = [], nationalities
     }
 
     return (
-        <div className="ask-dock">
-            {(messages.length > 0 || loading) && (
-            <div className="answer-window" ref={windowRef}>
-                <button type="button" className="chat-close" onClick={() => {
-                    requestId.current += 1
-                    setLoading(false)
-                    setMessages([])
-                }}>
-                Close
-                </button>
-                {messages.map((message, index) => (
-                <div
-                    key={index}
-                    className={message.from === "you" ? "chat-you" : "chat-atlas"}
-                >
-                    <p className="chat-text">{message.text}</p>
+        <div className={open ? "ask-dock is-open" : "ask-dock"}>
+            {open && (
+            <div className="ask-popup" id="ask-popup">
+                <div className="ask-popup-head">
+                    <div>
+                        <p>Ask LifeAtlas</p>
+                        <span>Answers come only from this article</span>
+                    </div>
+                    <button type="button" className="chat-close" onClick={() => setOpen(false)}>
+                        Close
+                    </button>
                 </div>
-                ))}
-                {loading && (
-                <p className="chat-atlas chat-loading" role="status">
-                    Looking through the article
-                    <span className="chat-dots" aria-hidden="true">
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                    </span>
-                </p>
-                )}
+                <div className="answer-window" ref={windowRef}>
+                    {messages.length === 0 && !loading && (
+                        <p className="chat-empty">Ask a question about this person's life.</p>
+                    )}
+                    {messages.map((message, index) => (
+                    <div
+                        key={index}
+                        className={message.from === "you" ? "chat-you" : "chat-atlas"}
+                    >
+                        <p className="chat-text">{message.text}</p>
+                    </div>
+                    ))}
+                    {loading && (
+                    <p className="chat-atlas chat-loading" role="status">
+                        Looking through the article
+                        <span className="chat-dots" aria-hidden="true">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </span>
+                    </p>
+                    )}
+                </div>
+                <form action="" onSubmit={handleSubmit} className="ask-bar">
+                    <label htmlFor="ask-question" className="ask-label">Your question</label>
+                    <input
+                        id="ask-question"
+                        ref={inputRef}
+                        className="ask-input"
+                        type="text"
+                        placeholder="Ask about this article"
+                        value={question}
+                        onChange={(event) => setQuestion(event.target.value)}
+                    />
+                    <button type="submit" className="ask-button" disabled={loading || !question.trim()}>
+                        {loading ? "…" : "Ask"}
+                    </button>
+                </form>
             </div>
             )}
-            <form action="" onSubmit={handleSubmit} className="ask-bar">
-                <label htmlFor="ask-question" className="ask-label">Your question</label>
-                <input
-                    id="ask-question"
-                    className="ask-input"
-                    type="text"
-                    placeholder="Ask about this article"
-                    value={question}
-                    onChange={(event) => setQuestion(event.target.value)}
-                />
-                <button type="submit" className="ask-button" disabled={loading}>
-                    {loading ? "…" : "Ask"}
-                </button>
-            </form>
+            <button
+                type="button"
+                className="ask-launcher"
+                aria-expanded={open}
+                aria-controls="ask-popup"
+                onClick={() => setOpen((current) => !current)}
+            >
+                {open ? "Close" : "Ask this life"}
+            </button>
         </div>
     )
 }

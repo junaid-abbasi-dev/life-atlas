@@ -42,6 +42,7 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
+.home h1,
 .home-panel h1 {
   margin: 0;
   font-family: var(--font-heading);
@@ -213,6 +214,81 @@ color: var(--muted);
 }
 .rail-list button:hover {
   color: var(--red);
+}
+.home-people {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin: 0 0 0.5rem;
+}
+.home-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  width: 100%;
+  margin: 0;
+  padding: 0 0 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  animation: rise 0.6s ease both;
+}
+.home-card:nth-child(2) { animation-delay: 0.08s; }
+.home-card:nth-child(3) { animation-delay: 0.16s; }
+.home-card:nth-child(4) { animation-delay: 0.24s; }
+.home-card-photo {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 11rem;
+  margin-bottom: 0.65rem;
+  background: var(--wash);
+  overflow: hidden;
+}
+.home-card-photo img {
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  animation: fade 0.45s ease both;
+}
+.home-card-name {
+  padding: 0 0.8rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.home-card-desc {
+  min-height: 1.2em;
+  padding: 0 0.8rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+.home-card:hover {
+  transform: translateY(-6px);
+}
+.home-card:hover img {
+  transform: scale(1.05);
+}
+.rail-person {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.rail-person img {
+  width: 2.4rem;
+  height: 2.4rem;
+  object-fit: cover;
+  background: var(--wash);
+  flex: 0 0 auto;
 }
 .continue-row {
   margin-top: 2rem;
@@ -1331,11 +1407,19 @@ border: 1px solid var(--line);
     justify-content: flex-start;
     padding-top: 2rem;
   }
+  .home h1,
   .home-panel h1 {
     font-size: clamp(2.4rem, 12vw, 3.4rem);
   }
   .home-lead {
     font-size: 1.05rem;
+  }
+  .home-people {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.65rem;
+  }
+  .home-card-photo {
+    height: 8.5rem;
   }
   .home-button {
     font-size: 1.45rem;
@@ -1568,7 +1652,9 @@ border: 1px solid var(--line);
 .account-primary,
 .account-secondary,
 .saved-name,
-.hero .portrait {
+.hero .portrait,
+.home-card,
+.home-card img {
   transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
 }
 
@@ -1596,6 +1682,8 @@ border: 1px solid var(--line);
   .hero-meta,
   .hero-summary,
   .hero-photo,
+  .home-card,
+  .home-card img,
   .article-rail .rail-card,
   .section-button,
   .reading,
@@ -1625,7 +1713,9 @@ border: 1px solid var(--line);
   .account-primary,
   .account-secondary,
   .saved-name,
-  .hero .portrait {
+  .hero .portrait,
+  .home-card,
+  .home-card img {
     transition: none;
   }
 }

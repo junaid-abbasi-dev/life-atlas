@@ -11,6 +11,7 @@ import { Routes, Route, NavLink, Navigate, useNavigate, useMatch } from 'react-r
 
 import Saved from "./components/Saved"
 import { authHeaders, readSession } from "./components/Account"
+import Explore from "./components/Explore.jsx"
 
 const apiUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:5555"
 
@@ -26,10 +27,42 @@ function writeRecent(title) {
   return next
 }
 
+const starters = ["Marie Curie", "Ada Lovelace", "Nelson Mandela", "Frida Kahlo"]
+
+function homeTitles(recent) {
+  return [...recent, ...starters.filter((title) => !recent.includes(title))].slice(0, 4)
+}
+
 function Home({ recent, openArticle }) {
   const email = readSession().email
-
+  const [people, setPeople] = useState([])
+  const titles = homeTitles(recent)
   const continueTitle = recent[0]
+
+  useEffect(() => {
+    const wanted = [...new Set([...recent, ...homeTitles(recent)])]
+    let ignore = false
+    Promise.all(
+      wanted.map((title) =>
+        fetchSummary(title)
+          .then((profile) => ({
+            title,
+            description: profile.description || "",
+            imageUrl: profile.imageUrl || "",
+          }))
+          .catch(() => ({ title, description: "", imageUrl: "" }))
+      )
+    ).then((next) => {
+      if (!ignore) setPeople(next)
+    })
+    return () => {
+      ignore = true
+    }
+  }, [recent])
+
+  function pictureFor(title) {
+    return people.find((person) => person.title === title)
+  }
 
   return (
     <main className="home">
@@ -41,6 +74,26 @@ function Home({ recent, openArticle }) {
           <p className="home-lead">
             {email ? `Signed in as ${email}.` : "Find a person and ask about their life."}
           </p>
+          <p className="rail-label">Open a life</p>
+          <div className="home-people">
+            {titles.map((title) => {
+              const person = pictureFor(title)
+              return (
+                <button
+                  type="button"
+                  className="home-card"
+                  key={title}
+                  onClick={() => openArticle(title)}
+                >
+                  <span className="home-card-photo">
+                    {person?.imageUrl && <img src={person.imageUrl} alt="" />}
+                  </span>
+                  <span className="home-card-name">{title}</span>
+                  <span className="home-card-desc">{person?.description || " "}</span>
+                </button>
+              )
+            })}
+          </div>
           {continueTitle && (
             <div className="continue-row">
               <p className="rail-label">Continue</p>
@@ -57,13 +110,17 @@ function Home({ recent, openArticle }) {
               <p className="rail-empty">People you open will show up here.</p>
             ) : (
               <ul className="rail-list">
-                {recent.map((title) => (
-                  <li key={title}>
-                    <button type="button" onClick={() => openArticle(title)}>
-                      {title}
-                    </button>
-                  </li>
-                ))}
+                {recent.map((title) => {
+                  const person = pictureFor(title)
+                  return (
+                    <li key={title}>
+                      <button type="button" className="rail-person" onClick={() => openArticle(title)}>
+                        {person?.imageUrl && <img src={person.imageUrl} alt="" />}
+                        <span>{title}</span>
+                      </button>
+                    </li>
+                  )
+                })}
               </ul>
             )}
           </section>
@@ -300,7 +357,7 @@ function App() {
           </div>
         </main>
         }/>
-        <Route path="/explore" element={<main><h1>Explore</h1></main>} />
+        <Route path='/explore' element={<Explore openArticle={openArticle} />} />
         <Route path="/account" element={<Saved />} />
         <Route path="/saved" element={<Navigate to="/account" replace />} />
         <Route path="/about" element={<main><h1>About</h1></main>} /> 

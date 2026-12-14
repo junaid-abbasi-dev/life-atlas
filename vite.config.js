@@ -1,23 +1,31 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
-import { copyFileSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const rootDir = dirname(fileURLToPath(import.meta.url))
 
-// GitHub Pages serves 404.html for unknown paths. Copying index.html there
-// keeps /article/... URLs working on refresh and direct open.
+// Old path URLs such as /life-atlas/article/Ada%20Lovelace still 404 on
+// GitHub Pages. Send them to the hash URL, which is served as index.html.
 function spaFallback() {
   return {
     name: "spa-github-pages-fallback",
     closeBundle() {
-      const dist = resolve(rootDir, "dist")
-      const index = resolve(dist, "index.html")
-      const notFound = resolve(dist, "404.html")
-      if (existsSync(index)) {
-        copyFileSync(index, notFound)
-      }
+      const indexPath = resolve(rootDir, "dist", "index.html")
+      if (!existsSync(indexPath)) return
+      const redirect = `<script>
+(function () {
+  var base = "/life-atlas";
+  var path = location.pathname;
+  if (path.indexOf(base) === 0) path = path.slice(base.length);
+  path = path.replace(/^\\/+/, "").replace(/\\/+$/, "");
+  if (!path || path === "index.html" || /\\.[a-z0-9]+$/i.test(path)) return;
+  location.replace(base + "/#/" + path + location.search);
+})();
+</script>`
+      const html = readFileSync(indexPath, "utf8").replace("<head>", "<head>" + redirect)
+      writeFileSync(resolve(rootDir, "dist", "404.html"), html)
     },
   }
 }

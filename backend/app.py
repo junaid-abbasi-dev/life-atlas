@@ -185,14 +185,28 @@ def delete_note(note_id):
     db.session.commit()
     return jsonify({"deleted": note_id})
 
+MAX_QUESTION_CHARS = 1000
+# A full Wikipedia extract makes the Gemini call hang. Keep a short passage.
+MAX_ARTICLE_CHARS = 3000
+
 @app.post("/api/ask")
 def ask():
-    data = request.get_json()
-    question = data["question"]
-    article = data["article"]
+    data = request.get_json(silent=True) or {}
+    question = data.get("question")
+    article = data.get("article")
+    if not isinstance(question, str) or not isinstance(article, str):
+        return jsonify({"error": "Question and article must be text."}), 400
+    question = question.strip()
+    article = article.strip()
+    if not question:
+        return jsonify({"error": "A question is required."}), 400
+    if len(question) > MAX_QUESTION_CHARS:
+        return jsonify({"error": "That question is too long."}), 400
+    if len(article) > MAX_ARTICLE_CHARS:
+        article = article[:MAX_ARTICLE_CHARS]
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
-        return jsonify({"answer": "The answer service is busy. Try again in a moment."})
+        return jsonify({"error": "The answer service is not configured. Set GEMINI_API_KEY on the server."}), 503
 
     payload = {
         "systemInstruction": {
@@ -214,15 +228,20 @@ def ask():
         },
     )
     try:
-        with urlrequest.urlopen(req) as response:
+        with urlrequest.urlopen(req, timeout=28) as response:
             data = json.loads(response.read().decode())
+        parts = data["candidates"][0]["content"]["parts"]
+        answer = "".join(
+            part["text"] for part in parts if part.get("text") and not part.get("thought")
+        ).strip()
     except error.HTTPError:
-        return jsonify({"answer": "The answer service is busy. Try again in a moment."})
-
-    parts = data["candidates"][0]["content"]["parts"]
-    answer = "".join(
-        part["text"] for part in parts if part.get("text") and not part.get("thought")
-    )
+        return jsonify({"error": "The answer service could not answer that. Try again."}), 502
+    except (error.URLError, TimeoutError, OSError):
+        return jsonify({"error": "The answer service took too long. Try again."}), 504
+    except (KeyError, IndexError, TypeError, json.JSONDecodeError):
+        return jsonify({"error": "The answer service sent an unexpected response. Try again."}), 502
+    if not answer:
+        return jsonify({"error": "No answer came back. Try again."}), 502
     return jsonify({"answer": answer})
 
 @app.post("/signup")

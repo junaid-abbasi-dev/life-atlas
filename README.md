@@ -16,13 +16,13 @@ Live site: [https://junaid-abbasi-dev.github.io/life-atlas/](https://junaid-abba
 - Save the open article. The Account page lists those people.
 - Rename or remove a saved person, and add, edit, or delete that person's notes.
 
-A sidebar links to Home, Explore, Account, and About. Explore and About are headings for now. Home is the search page. `/saved` redirects to Account.
+A sidebar links to Home, Explore, Account, and About. Home is the search page. `/saved` redirects to Account.
 
-The LifeAtlas logo on an article returns to the homepage. Each person has a shareable `/article/...` URL. The build copies `index.html` to `404.html` so GitHub Pages can open or refresh those routes.
+The LifeAtlas logo on an article returns to the homepage. Each person has a shareable `#/article/...` URL. Routes use the hash (`#/explore`, `#/account`, `#/about`) so GitHub Pages serves `index.html` with HTTP 200 on open and refresh. `404.html` redirects an old path such as `/article/...` to the matching hash URL.
 
 ## How a search becomes a page
 
-The homepage, the article, and Account are routes in the same React app. The article title comes from the URL, `/article/:title`. An empty match is the homepage.
+The homepage, the article, and Account are routes in the same React app. The article title comes from the hash URL, `#/article/:title`. An empty match is the homepage.
 
 Choosing a result navigates to that article. The new title starts these Wikipedia requests at the same time:
 
@@ -39,6 +39,8 @@ Each response updates the page as it arrives, so the name can show before the ch
 ## How a question is answered
 
 The chat in `src/components/AskBox.jsx` sends the question to Flask with `POST /api/ask`. The address is `VITE_API_URL` when that variable is set, and `http://127.0.0.1:5555` otherwise. The route lives in `backend/app.py`. It asks Gemini (`gemini-3.5-flash`) to answer only from the article text, plus the born, birth place, died, occupation, and nationality lines already on the page.
+
+A full Wikipedia extract is long enough that this request hangs, so the browser sends the opening of the article plus paragraphs that share words with the question, capped at about 2,800 characters. Questions are limited to 1,000 characters and are sent as plain text. The browser stops waiting after 30 seconds and shows an error with Try again. Flask also caps the passage and stops waiting after 28 seconds, which takes effect after the Render service is redeployed.
 
 `GEMINI_API_KEY` is read from `.env` when Flask starts. The name does not begin with `VITE_`, so the key stays on the server and is not copied into the browser bundle. `.env` is gitignored. The GitHub Pages build only receives the public Flask address, through the `VITE_API_URL` secret on the build.
 
@@ -124,7 +126,7 @@ Under 640 pixels wide, the name stacks above the life dates, chart dates shorten
 
 ## Deploy
 
-Pushes to `main` run `.github/workflows/deploy.yml`. The workflow installs dependencies with `npm ci`, runs `npm run build`, and publishes the `dist` folder to GitHub Pages. That build is the React site only. Questions, accounts, and notes are handled by the Flask app hosted on Render. The build receives that public address as `VITE_API_URL`. The Gemini key stays on Render, not in the website.
+Pushes to `main` run `.github/workflows/deploy.yml`. The workflow installs dependencies with `npm ci`, runs `npm run build`, and publishes the `dist` folder to GitHub Pages. That build is the React site only. Questions, accounts, and notes are handled by the Flask app hosted on Render. The build receives that public address as `VITE_API_URL`. The Gemini key stays on Render, not in the website. Redeploy that Flask service after backend changes so the ask timeout and passage cap are live. `GEMINI_API_KEY` must be set in the service environment.
 
 `vite.config.js` sets `base` to `/life-atlas/` with the trailing slash. That prefix is required so the built JavaScript, CSS, and favicon load from the project site instead of the domain root.
 

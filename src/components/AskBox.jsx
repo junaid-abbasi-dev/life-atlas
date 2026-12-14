@@ -1,20 +1,40 @@
 import { useState, useEffect, useRef } from "react";
+import { contextForQuestion } from "../articleExcerpt.js";
 
 const apiUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:5555"
+const QUESTION_LIMIT = 1000
+const ASK_TIMEOUT_MS = 30000
+
+function plainQuestion(value) {
+    const withoutTags = String(value || "").replace(/<\/?[a-z][^>]*>/gi, "")
+    return [...withoutTags].filter((char) => char.charCodeAt(0) >= 32).join("").trim()
+}
+
+function errorText(error) {
+    if (error?.name === "AbortError") return "The answer took too long. Try again."
+    if (error instanceof TypeError) return "The answer service could not be reached. Try again."
+    if (typeof error?.message === "string" && error.message.trim()) {
+        return error.message.trim().slice(0, 240)
+    }
+    return "Something went wrong. Try again."
+}
 
 function AskBox({ article, born = "", died = "", occupations = [], nationalities = [], birthPlace = "" }) {
     const [open, setOpen] = useState(false)
     const [question, setQuestion] = useState("");
     const [messages, setMessages] = useState([])
     const [loading, setLoading] = useState(false)
+    const [error, setError] = useState("")
     const requestId = useRef(0)
+    const lastQuestion = useRef("")
+    const abortRef = useRef(null)
     const windowRef = useRef(null)
     const inputRef = useRef(null)
 
     useEffect(() => {
         const node = windowRef.current
         if (node) node.scrollTop = node.scrollHeight
-    }, [messages, loading, open])
+    }, [messages, loading, open, error])
 
     useEffect(() => {
         if (open && inputRef.current) inputRef.current.focus()
@@ -23,31 +43,41 @@ function AskBox({ article, born = "", died = "", occupations = [], nationalities
     useEffect(() => {
         return () => {
             requestId.current += 1
+            abortRef.current?.abort()
         }
-    }, [article])
+    }, [])
 
-    function handleSubmit(event) {
-        event.preventDefault()
-        const asked = question.trim()
-        if (!asked || loading || !article) return
+    function closeChat() {
+        requestId.current += 1
+        abortRef.current?.abort()
+        setLoading(false)
+        setOpen(false)
+    }
 
+    function runAsk(rawQuestion) {
+        const asked = plainQuestion(rawQuestion)
+        if (!asked) {
+            setError("Type a question in plain text.")
+            return
+        }
+        if (asked.length > QUESTION_LIMIT) {
+            setError(`Questions are limited to ${QUESTION_LIMIT.toLocaleString()} characters.`)
+            return
+        }
+        if (!article) {
+            setError("The article is still loading. Try again in a moment.")
+            return
+        }
+
+        abortRef.current?.abort()
+        const controller = new AbortController()
+        abortRef.current = controller
         const id = ++requestId.current
+        lastQuestion.current = asked
+        setError("")
         setLoading(true)
-        setMessages((current) => [
-            ...current,
-            { from: "you", text: asked },
-        ])
-        setQuestion("")
 
-        function reply(text) {
-            if (requestId.current !== id) return
-            setLoading(false)
-            setMessages((current) => [
-                ...current,
-                { from: "atlas", text },
-            ])
-        }
-
+        const timer = setTimeout(() => controller.abort(), ASK_TIMEOUT_MS)
         const facts = [
             born && `Born: ${born}`,
             birthPlace && `Birth place: ${birthPlace}`,
@@ -55,18 +85,70 @@ function AskBox({ article, born = "", died = "", occupations = [], nationalities
             occupations.length > 0 && `Occupation: ${occupations.join(", ")}`,
             nationalities.length > 0 && `Nationality: ${nationalities.join(", ")}`,
         ].filter(Boolean).join("\n")
-
-        const articleForAnswer = facts + "\n\n" + article
+        const articleForAnswer = contextForQuestion({
+            article,
+            facts,
+            question: asked,
+        })
 
         fetch(`${apiUrl}/api/ask`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ question: asked, article: articleForAnswer }),
+            signal: controller.signal,
         })
-            .then((response) => response.json())
-            .then((data) => reply(data.answer))
-            .catch(() => reply("Something went wrong. Try asking again."))
+            .then(async (response) => {
+                const data = await response.json().catch(() => ({}))
+                if (!response.ok || typeof data.answer !== "string" || !data.answer.trim()) {
+                    const message = typeof data.error === "string" && data.error.trim()
+                        ? data.error.trim()
+                        : "No answer came back. Try again."
+                    throw new Error(message)
+                }
+                return data.answer.trim()
+            })
+            .then((answer) => {
+                if (requestId.current !== id) return
+                setLoading(false)
+                setMessages((current) => [
+                    ...current,
+                    { from: "atlas", text: answer },
+                ])
+            })
+            .catch((err) => {
+                if (requestId.current !== id) return
+                setLoading(false)
+                setError(errorText(err))
+            })
+            .finally(() => clearTimeout(timer))
     }
+
+    function handleSubmit(event) {
+        event.preventDefault()
+        const asked = plainQuestion(question)
+        if (loading) return
+        if (!asked) {
+            if (question.trim()) setError("Type a question in plain text.")
+            return
+        }
+        if (question.trim().length > QUESTION_LIMIT) {
+            setError(`Questions are limited to ${QUESTION_LIMIT.toLocaleString()} characters.`)
+            return
+        }
+        setMessages((current) => [
+            ...current,
+            { from: "you", text: asked },
+        ])
+        setQuestion("")
+        runAsk(asked)
+    }
+
+    function retry() {
+        if (loading || !lastQuestion.current) return
+        runAsk(lastQuestion.current)
+    }
+
+    const articleReady = Boolean(article)
 
     return (
         <div className={open ? "ask-dock is-open" : "ask-dock"}>
@@ -77,12 +159,12 @@ function AskBox({ article, born = "", died = "", occupations = [], nationalities
                         <p>Ask LifeAtlas</p>
                         <span>Answers come only from this article</span>
                     </div>
-                    <button type="button" className="chat-close" onClick={() => setOpen(false)}>
+                    <button type="button" className="chat-close" onClick={closeChat}>
                         Close
                     </button>
                 </div>
                 <div className="answer-window" ref={windowRef}>
-                    {messages.length === 0 && !loading && (
+                    {messages.length === 0 && !loading && !error && (
                         <p className="chat-empty">Ask a question about this person's life.</p>
                     )}
                     {messages.map((message, index) => (
@@ -103,8 +185,16 @@ function AskBox({ article, born = "", died = "", occupations = [], nationalities
                         </span>
                     </p>
                     )}
+                    {error && !loading && (
+                    <div className="chat-error" role="alert">
+                        <p>{error}</p>
+                        <button type="button" className="chat-retry" onClick={retry}>
+                            Try again
+                        </button>
+                    </div>
+                    )}
                 </div>
-                <form action="" onSubmit={handleSubmit} className="ask-bar">
+                <form onSubmit={handleSubmit} className="ask-bar">
                     <label htmlFor="ask-question" className="ask-label">Your question</label>
                     <input
                         id="ask-question"
@@ -113,12 +203,20 @@ function AskBox({ article, born = "", died = "", occupations = [], nationalities
                         type="text"
                         placeholder="Ask about this article"
                         value={question}
-                        onChange={(event) => setQuestion(event.target.value)}
+                        maxLength={QUESTION_LIMIT}
+                        aria-describedby="ask-limit"
+                        onChange={(event) => setQuestion(event.target.value.slice(0, QUESTION_LIMIT))}
                     />
-                    <button type="submit" className="ask-button" disabled={loading || !question.trim()}>
+                    <button
+                        type="submit"
+                        className="ask-button"
+                        disabled={loading || !question.trim() || !articleReady}
+                        title={articleReady ? undefined : "Article text is still loading"}
+                    >
                         {loading ? "…" : "Ask"}
                     </button>
                 </form>
+                <p className="ask-limit" id="ask-limit">Up to {QUESTION_LIMIT.toLocaleString()} characters.</p>
             </div>
             )}
             <button
@@ -126,7 +224,10 @@ function AskBox({ article, born = "", died = "", occupations = [], nationalities
                 className="ask-launcher"
                 aria-expanded={open}
                 aria-controls="ask-popup"
-                onClick={() => setOpen((current) => !current)}
+                onClick={() => {
+                    if (open) closeChat()
+                    else setOpen(true)
+                }}
             >
                 {open ? "Close" : "Ask this life"}
             </button>

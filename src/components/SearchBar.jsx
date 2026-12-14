@@ -1,10 +1,26 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
+
+function searchUrl(text) {
+    return "https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=" +
+        encodeURIComponent(text) +
+        "&gsrlimit=8&gsrnamespace=0&prop=pageimages|description&piprop=thumbnail&pithumbsize=80&pilimit=8&format=json&origin=*"
+}
+
+function pagesFrom(data) {
+    if (!data.query || !data.query.pages) return []
+    const pages = Object.values(data.query.pages)
+    pages.sort((a, b) => a.index - b.index)
+    return pages
+}
 
 function SearchBar({ onSelect }) {
     const [query, setQuery] = useState("")
     const [results, setResults] = useState([])
+    const [resultsQuery, setResultsQuery] = useState("")
     const [searched, setSearched] = useState(false)
     const [pending, setPending] = useState(false)
+    const [submitting, setSubmitting] = useState(false)
+    const submitSeq = useRef(0)
 
     const trimmed = query.trim()
     const active = trimmed.length >= 2
@@ -14,34 +30,24 @@ function SearchBar({ onSelect }) {
 
         let ignore = false
 
-        const searchUrl = "https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=" +
-            encodeURIComponent(trimmed) +
-            "&gsrlimit=8&gsrnamespace=0&prop=pageimages|description&piprop=thumbnail&pithumbsize=80&pilimit=8&format=json&origin=*"
-
         const timer = setTimeout(() => {
             setPending(true)
-            fetch(searchUrl)
+            fetch(searchUrl(trimmed))
                 .then((response) => {
                     if (!response.ok) throw new Error('Network was not ok')
                     return response.json()
                 })
                 .then((data) => {
                     if (ignore) return
-                    if (!data.query || !data.query.pages) {
-                        setResults([])
-                        setSearched(true)
-                        setPending(false)
-                        return
-                    }
-                    const pages = Object.values(data.query.pages)
-                    pages.sort((a, b) => a.index - b.index)
-                    setResults(pages)
+                    setResults(pagesFrom(data))
+                    setResultsQuery(trimmed)
                     setSearched(true)
                     setPending(false)
                 })
                 .catch(() => {
                     if (ignore) return
                     setResults([])
+                    setResultsQuery(trimmed)
                     setSearched(true)
                     setPending(false)
                 })
@@ -54,21 +60,56 @@ function SearchBar({ onSelect }) {
     }, [active, trimmed])
 
     const visibleResults = active ? results : []
-    const showEmpty = active && searched && !pending && visibleResults.length === 0
+    const showEmpty = trimmed.length > 0 && searched && resultsQuery === trimmed && !pending && !submitting && visibleResults.length === 0
 
     function choose(title) {
+        submitSeq.current += 1
         onSelect(title)
         setQuery("")
         setResults([])
+        setResultsQuery("")
         setSearched(false)
         setPending(false)
+        setSubmitting(false)
     }
 
     function handleSubmit(event) {
         event.preventDefault()
-        if (visibleResults.length > 0) {
-            choose(visibleResults[0].title)
+        if (!trimmed || submitting) return
+        if (resultsQuery === trimmed && results.length > 0) {
+            choose(results[0].title)
+            return
         }
+
+        const text = trimmed
+        const seq = ++submitSeq.current
+        setSubmitting(true)
+        fetch(searchUrl(text))
+            .then((response) => {
+                if (!response.ok) throw new Error('Network was not ok')
+                return response.json()
+            })
+            .then((data) => {
+                if (submitSeq.current !== seq) return
+                const pages = pagesFrom(data)
+                if (pages.length > 0) {
+                    choose(pages[0].title)
+                    return
+                }
+                setResults([])
+                setResultsQuery(text)
+                setSearched(true)
+                setPending(false)
+                setSubmitting(false)
+            })
+            .catch(() => {
+                if (submitSeq.current !== seq) return
+                setResults([])
+                setResultsQuery(text)
+                setSearched(true)
+                setPending(false)
+                setSubmitting(false)
+            })
     }
 
     return (
@@ -83,7 +124,7 @@ function SearchBar({ onSelect }) {
                     aria-autocomplete="list"
                     aria-controls="search-suggestions"
                 />
-                <button type="submit" className="search-button" disabled={visibleResults.length === 0}>
+                <button type="submit" className="search-button" disabled={!trimmed || submitting}>
                     Search
                 </button>
             </form>

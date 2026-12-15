@@ -12,6 +12,7 @@ import { Routes, Route, NavLink, Navigate, useNavigate, useMatch } from 'react-r
 import Saved from "./components/Saved"
 import { authHeaders, readSession } from "./components/Account"
 import Explore from "./components/Explore.jsx"
+import About from "./components/About.jsx"
 
 const apiUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:5555"
 
@@ -88,8 +89,10 @@ function Home({ recent, openArticle }) {
                   <span className="home-card-photo">
                     {person?.imageUrl && <img src={person.imageUrl} alt="" />}
                   </span>
-                  <span className="home-card-name">{title}</span>
-                  <span className="home-card-desc">{person?.description || " "}</span>
+                  <span className="home-card-caption">
+                    <span className="home-card-name">{title}</span>
+                    <span className="home-card-desc">{person?.description || " "}</span>
+                  </span>
                 </button>
               )
             })}
@@ -151,6 +154,7 @@ function App() {
   const requestTitle = useRef("")
 
   const loading = Boolean(selectedTitle) && readyTitle !== selectedTitle
+  const signedIn = Boolean(readSession().token)
 
   useEffect(() => {
     if (!selectedTitle) return
@@ -310,15 +314,20 @@ function App() {
                 <button type="button" className="home-button" onClick={goHome}>
                   Life<span>Atlas</span>
                 </button>
-                <button
-                  type="button"
-                  className="save-article"
-                  onClick={savePerson}
-                  disabled={!selectedTitle || savedTitle === selectedTitle || !readSession().token}
-                  title={readSession().token ? "Save this article" : "Sign in to save"}
-                >
-                  {savedTitle === selectedTitle ? "Saved" : "Save"}
-                </button>
+                <span className="save-slot" title={signedIn ? undefined : "Sign in to save"}>
+                  <button
+                    type="button"
+                    className="save-article"
+                    onClick={savePerson}
+                    disabled={!selectedTitle || savedTitle === selectedTitle || !signedIn}
+                    aria-describedby={signedIn ? undefined : "save-signin-hint"}
+                  >
+                    {savedTitle === selectedTitle ? "Saved" : "Save"}
+                  </button>
+                  {!signedIn && (
+                    <span id="save-signin-hint" className="save-hint">Sign in to save</span>
+                  )}
+                </span>
               </div>
               <div className="article-search">
                 <SearchBar onSelect={openArticle} />
@@ -360,7 +369,7 @@ function App() {
         <Route path='/explore' element={<Explore openArticle={openArticle} />} />
         <Route path="/account" element={<Saved />} />
         <Route path="/saved" element={<Navigate to="/account" replace />} />
-        <Route path="/about" element={<main><h1>About</h1></main>} /> 
+        <Route path="/about" element={<About />} /> 
       </Routes>
       </div>
     </div>

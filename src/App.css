@@ -259,16 +259,25 @@ color: var(--muted);
   object-position: center bottom;
   animation: fade 0.45s ease both;
 }
+.home-card-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.7rem 0.8rem 0.15rem;
+  background: var(--paper);
+  color: var(--ink);
+}
 .home-card-name {
-  padding: 0 0.8rem;
+  color: var(--ink);
   font-size: 1.05rem;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 .home-card-desc {
   min-height: 1.2em;
-  padding: 0 0.8rem;
-  color: var(--muted);
+  color: var(--card-desc);
   font-size: 0.85rem;
   line-height: 1.35;
 }
@@ -378,6 +387,18 @@ h2 {
   color: var(--muted);
   border-color: var(--line);
   cursor: default;
+}
+.save-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3rem;
+}
+.save-hint {
+  color: var(--ink);
+  font-size: 0.78rem;
+  line-height: 1.2;
+  text-align: right;
 }
 
 .section-button {
@@ -747,6 +768,34 @@ color: var(--muted);
 font-size: 0.95rem;
 line-height: 1.45;
 }
+.chat-error {
+margin: 0.35rem 0;
+padding: 0.7rem 0.8rem;
+background: var(--paper);
+border: 1px solid var(--error);
+color: var(--ink);
+}
+.chat-error p {
+margin: 0;
+line-height: 1.45;
+}
+.chat-retry {
+margin-top: 0.55rem;
+padding: 0.4rem 0.7rem;
+border: 1px solid var(--line);
+background: var(--paper);
+color: var(--ink);
+font: inherit;
+font-size: 0.9rem;
+cursor: pointer;
+}
+.ask-limit {
+margin: 0;
+padding: 0 0.7rem 0.55rem;
+background: var(--paper);
+color: var(--muted);
+font-size: 0.75rem;
+}
 .chat-close {
 display: block;
 margin: 0;
@@ -1015,6 +1064,74 @@ border: 1px solid var(--line);
   color: var(--muted);
   font-size: 1.05rem;
   line-height: 1.5;
+}
+
+.about-page,
+.explore-page {
+  flex: 1;
+  min-width: 0;
+  padding: clamp(1.5rem, 4vw, 3rem) clamp(1.25rem, 4vw, 3rem) 3rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.about-page h1,
+.explore-page h1 {
+  margin: 0;
+  font-weight: 500;
+  font-size: clamp(2.4rem, 6vw, 4rem);
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.about-copy {
+  max-width: 40rem;
+  margin-top: 1.25rem;
+}
+
+.about-copy p {
+  margin: 0 0 1rem;
+  color: var(--ink);
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+.explore-group {
+  margin-top: 1.75rem;
+}
+
+.explore-group h2 {
+  margin: 0 0 0.45rem;
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.explore-group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.explore-group li + li {
+  margin-top: 0.15rem;
+}
+
+.explore-group button {
+  padding: 0.2rem 0;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.explore-group button:hover {
+  color: var(--red);
 }
 
 .account {
@@ -1552,10 +1669,14 @@ border: 1px solid var(--line);
   .chat-atlas {
     max-width: 88%;
   }
-  .saved-page {
+  .saved-page,
+  .about-page,
+  .explore-page {
     padding: 1.25rem 1rem 2.5rem;
   }
-  .saved-page h1 {
+  .saved-page h1,
+  .about-page h1,
+  .explore-page h1 {
     font-size: clamp(2.1rem, 10vw, 3rem);
   }
   .saved-grid {

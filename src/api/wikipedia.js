@@ -59,7 +59,10 @@ function fetchSectionText(title, sectionId) {
                 "style, script, .error, .mw-editsection, .navbox, .sistersitebox, .mw-references-wrap > style"
             ).forEach((node) => node.remove())
 
-            const clean = (text) => text.replace(/\s+/g, " ").trim()
+            const clean = (text) => text
+                .replace(/\[\d+\](?::\s*\d+)?/g, "")
+                .replace(/\s+/g, " ")
+                .trim()
             const usable = (text) =>
                 text.length > 0 &&
                 !text.startsWith(".mw-parser-output") &&

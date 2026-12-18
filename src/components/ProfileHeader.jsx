@@ -36,6 +36,7 @@ function ProfileHeader({ title, description, summary, imageUrl, fullText, born, 
             </section>
             )}
             </div>
+            <div className="article-body">
             {sections.map((section) => (
                 <div key={section.id}>
                     <button
@@ -92,6 +93,7 @@ function ProfileHeader({ title, description, summary, imageUrl, fullText, born, 
             </a>
             , licensed under CC BY-SA.
             </p>
+            </div>
         </>
     )
 }

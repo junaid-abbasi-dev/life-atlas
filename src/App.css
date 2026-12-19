@@ -2172,7 +2172,7 @@ color: var(--ink);
 
 .site-footer-wrap {
   padding: 0;
-  background: var(--bg);
+  background: var(--paper);
 }
 .app-shell:has(.ask-dock) .site-footer {
   padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
@@ -2197,7 +2197,7 @@ color: var(--ink);
   height: 100%;
   pointer-events: none;
   opacity: 0.55;
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 28%, #000 100%);
 }
 .site-footer-top {
   position: relative;
@@ -2284,7 +2284,7 @@ color: var(--ink);
   width: 100%;
   height: 100%;
   pointer-events: none;
-  mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.35) 16%, #000 36%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.22) 18%, #000 42%, #000 100%);
 }
 .site-footer-wordmark {
   position: relative;
@@ -2339,7 +2339,7 @@ color: var(--ink);
     inset: 0;
     width: 100%;
     height: 100%;
-    mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.3) 20%, #000 42%, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.2) 22%, #000 46%, #000 100%);
   }
   .site-footer-wordmark {
     margin-top: auto;

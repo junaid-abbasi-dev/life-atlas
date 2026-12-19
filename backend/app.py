@@ -220,7 +220,7 @@ def ask():
         }],
     }
     req = urlrequest.Request(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent",
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
         data=json.dumps(payload).encode(),
         headers={
             "Content-Type": "application/json",

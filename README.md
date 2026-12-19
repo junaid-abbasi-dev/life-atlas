@@ -38,7 +38,7 @@ Each response updates the page as it arrives, so the name can show before the ch
 
 ## How a question is answered
 
-The chat in `src/components/AskBox.jsx` sends the question to Flask with `POST /api/ask`. The address is `VITE_API_URL` when that variable is set, and `http://127.0.0.1:5555` otherwise. The route lives in `backend/app.py`. It asks Gemini (`gemini-3.5-flash`) to answer only from the article text, plus the born, birth place, died, occupation, and nationality lines already on the page.
+The chat in `src/components/AskBox.jsx` sends the question to Flask with `POST /api/ask`. The address is `VITE_API_URL` when that variable is set, and `http://127.0.0.1:5555` otherwise. The route lives in `backend/app.py`. It asks Gemini (`gemini-3.5-flash-lite`) to answer only from the article text, plus the born, birth place, died, occupation, and nationality lines already on the page.
 
 A full Wikipedia extract is long enough that this request hangs, so the browser sends the opening of the article plus paragraphs that share words with the question, capped at about 2,800 characters. Questions are limited to 1,000 characters and are sent as plain text. The browser stops waiting after 30 seconds and shows an error with Try again. Flask also caps the passage and stops waiting after 28 seconds, which takes effect after the Render service is redeployed.
 

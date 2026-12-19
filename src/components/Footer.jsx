@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
+import { LogoMark } from "./Logo.jsx"
 
 function mulberry32(seed) {
   return function next() {
@@ -16,8 +17,25 @@ function gauss(rand) {
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(Math.PI * 2 * v)
 }
 
+function useFooterTheme() {
+  const [theme, setTheme] = useState(() => (
+    document.documentElement.dataset.theme === "dark" ? "dark" : "light"
+  ))
+
+  useEffect(() => {
+    const root = document.documentElement
+    const sync = () => setTheme(root.dataset.theme === "dark" ? "dark" : "light")
+    const observer = new MutationObserver(sync)
+    observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] })
+    return () => observer.disconnect()
+  }, [])
+
+  return theme
+}
+
 function FooterGrain() {
   const canvasRef = useRef(null)
+  const theme = useFooterTheme()
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -33,8 +51,9 @@ function FooterGrain() {
       if (!ctx) return
       const image = ctx.createImageData(width, height)
       const rand = mulberry32(91)
+      const light = theme !== "dark"
       for (let i = 0; i < image.data.length; i += 4) {
-        const shade = 150 + Math.floor(rand() * 105)
+        const shade = light ? 70 + Math.floor(rand() * 50) : 150 + Math.floor(rand() * 105)
         image.data[i] = shade
         image.data[i + 1] = shade - 6
         image.data[i + 2] = shade - 10
@@ -47,19 +66,21 @@ function FooterGrain() {
     const observer = new ResizeObserver(draw)
     observer.observe(canvas)
     return () => observer.disconnect()
-  }, [])
+  }, [theme])
 
   return <canvas ref={canvasRef} className="site-footer-grain" aria-hidden="true" />
 }
 
 function FooterArt() {
   const canvasRef = useRef(null)
+  const theme = useFooterTheme()
 
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return undefined
 
     function draw() {
+      const light = theme !== "dark"
       const rect = canvas.getBoundingClientRect()
       const width = Math.max(1, rect.width)
       const height = Math.max(1, rect.height)
@@ -204,24 +225,32 @@ function FooterArt() {
       for (let i = 0; i < warmBlur.length; i += 1) {
         const w = Math.max(0, warmBlur[i])
         const c = Math.max(0, coolBlur[i])
-        const light = 1 - Math.exp(-(w * 2.4 + c * 1.3))
+        const glow = 1 - Math.exp(-(w * 2.4 + c * 1.3))
         const p = i * 4
-        image.data[p] = Math.min(255, 255 * light * (0.92 + c * 0.05))
-        image.data[p + 1] = Math.min(255, 255 * light * (0.82 + c * 0.12))
-        image.data[p + 2] = Math.min(255, 255 * light * (0.66 + c * 0.28))
-        image.data[p + 3] = Math.min(255, 255 * Math.min(1, light * 1.15))
+        if (light) {
+          image.data[p] = Math.min(255, 92 * glow * (0.95 + c * 0.04))
+          image.data[p + 1] = Math.min(255, 72 * glow * (0.9 + c * 0.08))
+          image.data[p + 2] = Math.min(255, 58 * glow * (0.82 + c * 0.12))
+        } else {
+          image.data[p] = Math.min(255, 255 * glow * (0.92 + c * 0.05))
+          image.data[p + 1] = Math.min(255, 255 * glow * (0.82 + c * 0.12))
+          image.data[p + 2] = Math.min(255, 255 * glow * (0.66 + c * 0.28))
+        }
+        image.data[p + 3] = Math.min(255, 255 * Math.min(1, glow * 1.15))
       }
       glowCtx.putImageData(image, 0, 0)
       ctx.drawImage(glowCanvas, 0, 0, width, height)
 
-      ctx.globalCompositeOperation = "lighter"
+      ctx.globalCompositeOperation = light ? "source-over" : "lighter"
       const fieldStars = mobile ? 320 : 780
       for (let i = 0; i < fieldStars; i += 1) {
         const px = rand() * width
         const py = rand() * height
         const mag = Math.pow(rand(), 2.8)
         ctx.beginPath()
-        ctx.fillStyle = `rgba(236, 232, 224, ${0.1 + mag * 0.75})`
+        ctx.fillStyle = light
+          ? `rgba(62, 48, 40, ${0.12 + mag * 0.55})`
+          : `rgba(236, 232, 224, ${0.1 + mag * 0.75})`
         ctx.arc(px, py, 0.3 + mag * 1.05, 0, Math.PI * 2)
         ctx.fill()
       }
@@ -237,7 +266,9 @@ function FooterArt() {
         const [sx, sy] = project(px, py)
         const mag = Math.pow(rand(), 2.2)
         ctx.beginPath()
-        ctx.fillStyle = `rgba(244, 236, 220, ${0.18 + mag * 0.7})`
+        ctx.fillStyle = light
+          ? `rgba(54, 42, 34, ${0.16 + mag * 0.55})`
+          : `rgba(244, 236, 220, ${0.18 + mag * 0.7})`
         ctx.arc(sx, sy, 0.35 + mag * 0.9, 0, Math.PI * 2)
         ctx.fill()
       }
@@ -246,9 +277,9 @@ function FooterArt() {
         const px = rand() * width
         const py = height * 0.18 + rand() * height * 0.74
         const glow = ctx.createRadialGradient(px, py, 0, px, py, 5.5)
-        glow.addColorStop(0, "rgba(255, 252, 246, 0.9)")
-        glow.addColorStop(0.35, "rgba(220, 214, 200, 0.18)")
-        glow.addColorStop(1, "rgba(220, 214, 200, 0)")
+        glow.addColorStop(0, light ? "rgba(72, 54, 42, 0.55)" : "rgba(255, 252, 246, 0.9)")
+        glow.addColorStop(0.35, light ? "rgba(92, 70, 54, 0.16)" : "rgba(220, 214, 200, 0.18)")
+        glow.addColorStop(1, light ? "rgba(92, 70, 54, 0)" : "rgba(220, 214, 200, 0)")
         ctx.fillStyle = glow
         ctx.beginPath()
         ctx.arc(px, py, 5.5, 0, Math.PI * 2)
@@ -262,7 +293,7 @@ function FooterArt() {
     const observer = new ResizeObserver(draw)
     observer.observe(canvas)
     return () => observer.disconnect()
-  }, [])
+  }, [theme])
 
   return <canvas ref={canvasRef} className="site-footer-art" aria-hidden="true" />
 }
@@ -275,11 +306,7 @@ function Footer() {
         <div className="site-footer-top">
           <div className="site-footer-brand">
             <Link className="site-footer-logo" to="/">
-              <svg className="site-footer-mark" viewBox="0 0 28 28" aria-hidden="true">
-                <circle cx="14" cy="14" r="11" fill="none" stroke="currentColor" strokeWidth="1.6" />
-                <ellipse cx="14" cy="14" rx="5" ry="11" fill="none" stroke="currentColor" strokeWidth="1.6" />
-                <path d="M3 14h22" fill="none" stroke="currentColor" strokeWidth="1.6" />
-              </svg>
+              <LogoMark className="site-footer-mark" />
               LifeAtlas
             </Link>
             <p>Find a person and ask about their life.</p>

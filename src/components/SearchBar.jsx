@@ -115,18 +115,26 @@ function SearchBar({ onSelect }) {
     return (
         <>
             <form className="search-form" onSubmit={handleSubmit}>
-                <input
-                    className="prompt"
-                    type="text"
-                    placeholder="e.g Marie Curie"
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    aria-autocomplete="list"
-                    aria-controls="search-suggestions"
-                />
-                <button type="submit" className="search-button" disabled={!trimmed || submitting}>
-                    Search
-                </button>
+                <label className="search-field">
+                    <span className="search-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <circle cx="11" cy="11" r="6.5" />
+                            <path d="M16.2 16.2 21 21" />
+                        </svg>
+                    </span>
+                    <input
+                        className="prompt"
+                        type="text"
+                        placeholder="Search a person"
+                        value={query}
+                        onChange={(event) => setQuery(event.target.value)}
+                        aria-autocomplete="list"
+                        aria-controls="search-suggestions"
+                    />
+                    <button type="submit" className="search-button" disabled={!trimmed || submitting}>
+                        {submitting ? "Searching" : "Search"}
+                    </button>
+                </label>
             </form>
 
             {visibleResults.length > 0 && (
@@ -138,7 +146,13 @@ function SearchBar({ onSelect }) {
                             type="button"
                             onClick={() => choose(result.title)}
                         >
-                            {result.title}
+                            {result.thumbnail?.source && (
+                                <img src={result.thumbnail.source} alt="" />
+                            )}
+                            <span className="suggestion-copy">
+                                <span className="suggestion-title">{result.title}</span>
+                                <span className="suggestion-desc">{result.description || "Wikipedia article"}</span>
+                            </span>
                         </button>
                     </li>
                 ))}

@@ -14,6 +14,7 @@ import { authHeaders, readSession } from "./components/Account"
 import Explore from "./components/Explore.jsx"
 import About from "./components/About.jsx"
 import Footer from "./components/Footer.jsx"
+import { LogoMark } from "./components/Logo.jsx"
 
 const apiUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:5555"
 
@@ -68,43 +69,70 @@ function Home({ recent, openArticle }) {
 
   return (
     <main className="home">
-      <div className="home-panel">
-        <SearchBar onSelect={openArticle} />
-        <p className="home-kicker">{email ? "Welcome back" : "Wikipedia, then ask"}</p>
-        <h1>LifeAtlas AI</h1>
-        <p className="home-lead">
-          {email ? `Signed in as ${email}.` : "Find a person and ask about their life."}
-        </p>
-        {continueTitle && (
-          <div className="continue-row">
-            <p className="rail-label">Continue</p>
-            <button type="button" className="continue-title" onClick={() => openArticle(continueTitle)}>
-              {continueTitle}
-            </button>
-          </div>
-        )}
-        <p className="rail-label">Open a life</p>
-        <div className="home-people">
-          {titles.map((title) => {
-            const person = pictureFor(title)
-            return (
-              <button
-                type="button"
-                className="home-card"
-                key={title}
-                onClick={() => openArticle(title)}
-              >
-                <span className="home-card-photo">
-                  {person?.imageUrl && <img src={person.imageUrl} alt="" />}
-                </span>
-                <span className="home-card-caption">
-                  <span className="home-card-name">{title}</span>
-                  <span className="home-card-desc">{person?.description || " "}</span>
-                </span>
+      <div className="article-layout home-layout">
+        <div className="home-panel">
+          <SearchBar onSelect={openArticle} />
+          <p className="home-kicker">{email ? "Welcome back" : "Wikipedia, then ask"}</p>
+          <h1>LifeAtlas AI</h1>
+          <p className="home-lead">
+            {email ? `Signed in as ${email}.` : "Find a person and ask about their life."}
+          </p>
+          {continueTitle && (
+            <div className="continue-row">
+              <p className="rail-label">Continue</p>
+              <button type="button" className="continue-title" onClick={() => openArticle(continueTitle)}>
+                {continueTitle.replaceAll("_", " ")}
               </button>
-            )
-          })}
+            </div>
+          )}
+          <p className="rail-label">Open a life</p>
+          <div className="home-people">
+            {titles.map((title) => {
+              const person = pictureFor(title)
+              return (
+                <button
+                  type="button"
+                  className="home-card"
+                  key={title}
+                  onClick={() => openArticle(title)}
+                >
+                  <span className="home-card-photo">
+                    {person?.imageUrl && <img src={person.imageUrl} alt="" />}
+                  </span>
+                  <span className="home-card-caption">
+                    <span className="home-card-name">{title.replaceAll("_", " ")}</span>
+                    <span className="home-card-desc">{person?.description || " "}</span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
         </div>
+        <aside className="article-rail home-rail">
+          <section className="rail-card">
+            <p className="rail-label">Recent searches</p>
+            {recent.length === 0 ? (
+              <p className="rail-empty">People you open will show up here.</p>
+            ) : (
+              <ul className="rail-list">
+                {recent.map((title) => {
+                  const person = pictureFor(title)
+                  return (
+                    <li key={title}>
+                      <button type="button" className="rail-person" onClick={() => openArticle(title)}>
+                        {person?.imageUrl && <img src={person.imageUrl} alt="" />}
+                        <span className="rail-person-copy">
+                          <span className="rail-person-title">{title.replaceAll("_", " ")}</span>
+                          <span className="rail-person-desc">{person?.description || "Wikipedia article"}</span>
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
+        </aside>
       </div>
     </main>
   )
@@ -230,6 +258,7 @@ function App() {
     <div className="app-shell">
       <header className="theme-bar">
         <NavLink className="theme-brand" to="/" end>
+          <LogoMark />
           LifeAtlas
         </NavLink>
         <button
@@ -270,6 +299,7 @@ function App() {
           </span>
         </button>
         <NavLink className="nav-brand" to="/" end onClick={() => setNavOpen(false)}>
+          <LogoMark />
           LifeAtlas
         </NavLink>
         {navOpen && (

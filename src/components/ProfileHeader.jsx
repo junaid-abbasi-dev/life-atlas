@@ -10,7 +10,7 @@ function ProfileHeader({ title, description, summary, imageUrl, fullText, born, 
         <>
             <div className="hero">
             <div className="hero-top">
-            <h2>{title}</h2>
+            <h2>{title.replaceAll("_", " ")}</h2>
             </div>
             <div className="hero-meta">
                 {description && <p className="hero-lead">{description}</p>}
@@ -24,7 +24,7 @@ function ProfileHeader({ title, description, summary, imageUrl, fullText, born, 
             <section className="hero-intro">
                 {imageUrl && (
                 <div className="hero-photo">
-                    <img src={imageUrl} alt={title} className="portrait" />
+                    <img src={imageUrl} alt={title.replaceAll("_", " ")} className="portrait" />
                 </div>
                 )}
                 {summary && (

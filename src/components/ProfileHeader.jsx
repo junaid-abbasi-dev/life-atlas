@@ -28,10 +28,7 @@ function ProfileHeader({ title, description, summary, imageUrl, fullText, born, 
                 </div>
                 )}
                 {summary && (
-                <p className="hero-summary">
-                    <span className="quote-mark" aria-hidden="true">“</span>
-                    {summary}
-                </p>
+                <p className="hero-summary">{summary}</p>
                 )}
             </section>
             )}
@@ -79,7 +76,8 @@ function ProfileHeader({ title, description, summary, imageUrl, fullText, born, 
             ))}
             <AskBox 
             key={title} 
-            article={fullText} 
+            article={fullText}
+            title={title}
             born={born}
             died={died}
             occupations={occupations}

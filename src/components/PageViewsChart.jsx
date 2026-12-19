@@ -45,17 +45,17 @@ function PageViewsChart({ points }) {
                   minTickGap={24}
                   tickFormatter={narrow ? shortDate : undefined}
                   tick={{ fill: "var(--muted)", fontSize: narrow ? 11 : 12 }}
-                  stroke="var(--line)"
+                  stroke="transparent"
                 />
                 <Tooltip
-                  contentStyle={{ background: "var(--paper)", border: "1px solid var(--line)", borderRadius: 0 }}
+                  contentStyle={{ background: "var(--raised)", border: "none", borderRadius: 12, boxShadow: "var(--shadow)" }}
                   labelStyle={{ color: "var(--ink)" }}
                   itemStyle={{ color: "var(--red)" }}
                   formatter={(value) => [value.toLocaleString(), "page views"]}
                 />
                 <YAxis
                   tick={{ fill: "var(--muted)", fontSize: narrow ? 11 : 12 }}
-                  stroke="var(--line)"
+                  stroke="transparent"
                   width={narrow ? 40 : 56}
                   tickFormatter={(value) =>
                     narrow && value >= 1000

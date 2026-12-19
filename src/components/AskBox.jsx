@@ -19,7 +19,7 @@ function errorText(error) {
     return "Something went wrong. Try again."
 }
 
-function AskBox({ article, born = "", died = "", occupations = [], nationalities = [], birthPlace = "" }) {
+function AskBox({ article, title = "", born = "", died = "", occupations = [], nationalities = [], birthPlace = "" }) {
     const [open, setOpen] = useState(false)
     const [question, setQuestion] = useState("");
     const [messages, setMessages] = useState([])
@@ -38,6 +38,36 @@ function AskBox({ article, born = "", died = "", occupations = [], nationalities
 
     useEffect(() => {
         if (open && inputRef.current) inputRef.current.focus()
+    }, [open])
+
+    useEffect(() => {
+        if (!open) return
+
+        const root = document.documentElement
+        function syncViewport() {
+            const viewport = window.visualViewport
+            if (!viewport) return
+            root.style.setProperty("--vv-height", `${viewport.height}px`)
+            root.style.setProperty("--vv-offset", `${viewport.offsetTop}px`)
+        }
+
+        syncViewport()
+        document.documentElement.classList.add("chat-open")
+        document.body.classList.add("chat-open")
+        if (window.matchMedia("(max-width: 640px)").matches) {
+            document.querySelector(".hero")?.scrollIntoView({ block: "start" })
+        }
+        window.visualViewport?.addEventListener("resize", syncViewport)
+        window.visualViewport?.addEventListener("scroll", syncViewport)
+
+        return () => {
+            document.documentElement.classList.remove("chat-open")
+            document.body.classList.remove("chat-open")
+            window.visualViewport?.removeEventListener("resize", syncViewport)
+            window.visualViewport?.removeEventListener("scroll", syncViewport)
+            root.style.removeProperty("--vv-height")
+            root.style.removeProperty("--vv-offset")
+        }
     }, [open])
 
     useEffect(() => {
@@ -157,7 +187,7 @@ function AskBox({ article, born = "", died = "", occupations = [], nationalities
                 <div className="ask-popup-head">
                     <div>
                         <p>Ask LifeAtlas</p>
-                        <span>Answers come only from this article</span>
+                        <span>{title ? `Asking about ${title}` : "Answers come only from this article"}</span>
                     </div>
                     <button type="button" className="chat-close" onClick={closeChat}>
                         Close
@@ -204,6 +234,8 @@ function AskBox({ article, born = "", died = "", occupations = [], nationalities
                         placeholder="Ask about this article"
                         value={question}
                         maxLength={QUESTION_LIMIT}
+                        enterKeyHint="send"
+                        autoComplete="off"
                         aria-describedby="ask-limit"
                         onChange={(event) => setQuestion(event.target.value.slice(0, QUESTION_LIMIT))}
                     />

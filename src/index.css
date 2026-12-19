@@ -1,40 +1,49 @@
 :root {
-  color-scheme: light;
-  --paper: #FFFFFF;
-  --ink: #000000;
-  --bg: #FFFFFF;
-  --panel: #FFFFFF;
-  --raised: #FFFFFF;
-  --field: #FFFFFF;
-  --red: #1A8917;
-  --navy: #000000;
-  --line: #E6E6E6;
-  --muted: #6B6B6B;
-  --card-desc: #3A3A3A;
-  --wash: #F2F2F2;
-  --on-accent: #FFFFFF;
-  --error: #8C2F2F;
-  --shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
+  color-scheme: dark;
+  --paper: #171315;
+  --ink: #f3eadf;
+  --bg: #171315;
+  --panel: #171315;
+  --raised: #221e1b;
+  --field: #221e1b;
+  --red: #f3eadf;
+  --navy: #f3eadf;
+  --line: #3a322c;
+  --muted: #b3a89c;
+  --card-desc: #e4d8cc;
+  --wash: #221e1b;
+  --on-accent: #171315;
+  --error: #f0a0a0;
+  --shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  --accent-shadow: 0 14px 36px rgba(243, 234, 223, 0.14);
+  --footer-bg: #171315;
+  --footer-ink: #f3eadf;
+  --footer-muted: rgba(243, 234, 223, 0.72);
+  --footer-faint: rgba(243, 234, 223, 0.42);
+  --footer-line: rgba(243, 234, 223, 0.12);
 
-  --font-heading: "Inter", sans-serif;
+  --font-heading: "Source Serif 4", Georgia, serif;
   --font-body: "Inter", sans-serif;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #000000;
-  --ink: #FFFFFF;
-  --bg: #000000;
-  --panel: #000000;
-  --raised: #000000;
-  --field: #000000;
-  --navy: #FFFFFF;
-  --line: #2A2A2A;
-  --muted: #A8A8A8;
-  --card-desc: #F3F3F3;
-  --wash: #141414;
-  --error: #F0A0A0;
+  --paper: #171315;
+  --ink: #f3eadf;
+  --bg: #171315;
+  --panel: #171315;
+  --raised: #221e1b;
+  --field: #221e1b;
+  --red: #f3eadf;
+  --navy: #f3eadf;
+  --line: #3a322c;
+  --muted: #b3a89c;
+  --card-desc: #e4d8cc;
+  --wash: #221e1b;
+  --on-accent: #171315;
+  --error: #f0a0a0;
   --shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  --accent-shadow: 0 14px 36px rgba(243, 234, 223, 0.14);
 }
 html {
   background: var(--bg);
@@ -44,6 +53,7 @@ html {
 body {
   margin: 0;
   font-family: var(--font-body);
+  background: var(--bg);
   overflow-x: clip;
 }
 #root {
@@ -51,4 +61,5 @@ body {
 }
 h1 {
   font-family: var(--font-heading);
+  font-weight: 600;
 }

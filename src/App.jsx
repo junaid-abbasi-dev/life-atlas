@@ -13,6 +13,7 @@ import Saved from "./components/Saved"
 import { authHeaders, readSession } from "./components/Account"
 import Explore from "./components/Explore.jsx"
 import About from "./components/About.jsx"
+import Footer from "./components/Footer.jsx"
 
 const apiUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:5555"
 
@@ -67,67 +68,43 @@ function Home({ recent, openArticle }) {
 
   return (
     <main className="home">
-      <div className="article-layout">
-        <div className="article-main">
-          <SearchBar onSelect={openArticle} />
-          <p className="home-kicker">{email ? "Welcome back" : "Wikipedia, then ask"}</p>
-          <h1>LifeAtlas AI</h1>
-          <p className="home-lead">
-            {email ? `Signed in as ${email}.` : "Find a person and ask about their life."}
-          </p>
-          <p className="rail-label">Open a life</p>
-          <div className="home-people">
-            {titles.map((title) => {
-              const person = pictureFor(title)
-              return (
-                <button
-                  type="button"
-                  className="home-card"
-                  key={title}
-                  onClick={() => openArticle(title)}
-                >
-                  <span className="home-card-photo">
-                    {person?.imageUrl && <img src={person.imageUrl} alt="" />}
-                  </span>
-                  <span className="home-card-caption">
-                    <span className="home-card-name">{title}</span>
-                    <span className="home-card-desc">{person?.description || " "}</span>
-                  </span>
-                </button>
-              )
-            })}
+      <div className="home-panel">
+        <SearchBar onSelect={openArticle} />
+        <p className="home-kicker">{email ? "Welcome back" : "Wikipedia, then ask"}</p>
+        <h1>LifeAtlas AI</h1>
+        <p className="home-lead">
+          {email ? `Signed in as ${email}.` : "Find a person and ask about their life."}
+        </p>
+        {continueTitle && (
+          <div className="continue-row">
+            <p className="rail-label">Continue</p>
+            <button type="button" className="continue-title" onClick={() => openArticle(continueTitle)}>
+              {continueTitle}
+            </button>
           </div>
-          {continueTitle && (
-            <div className="continue-row">
-              <p className="rail-label">Continue</p>
-              <button type="button" className="continue-title" onClick={() => openArticle(continueTitle)}>
-                {continueTitle}
+        )}
+        <p className="rail-label">Open a life</p>
+        <div className="home-people">
+          {titles.map((title) => {
+            const person = pictureFor(title)
+            return (
+              <button
+                type="button"
+                className="home-card"
+                key={title}
+                onClick={() => openArticle(title)}
+              >
+                <span className="home-card-photo">
+                  {person?.imageUrl && <img src={person.imageUrl} alt="" />}
+                </span>
+                <span className="home-card-caption">
+                  <span className="home-card-name">{title}</span>
+                  <span className="home-card-desc">{person?.description || " "}</span>
+                </span>
               </button>
-            </div>
-          )}
+            )
+          })}
         </div>
-        <aside className="article-rail">
-          <section className="rail-card">
-            <p className="rail-label">Recent</p>
-            {recent.length === 0 ? (
-              <p className="rail-empty">People you open will show up here.</p>
-            ) : (
-              <ul className="rail-list">
-                {recent.map((title) => {
-                  const person = pictureFor(title)
-                  return (
-                    <li key={title}>
-                      <button type="button" className="rail-person" onClick={() => openArticle(title)}>
-                        {person?.imageUrl && <img src={person.imageUrl} alt="" />}
-                        <span>{title}</span>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </section>
-        </aside>
       </div>
     </main>
   )
@@ -215,10 +192,6 @@ function App() {
     navigate("/article/" + encodeURIComponent(title))
   }
 
-  function goHome() {
-    navigate("/")
-  }
-
   function toggleTheme() {
     const next = theme === "dark" ? "light" : "dark"
     document.documentElement.dataset.theme = next
@@ -256,6 +229,9 @@ function App() {
   return (
     <div className="app-shell">
       <header className="theme-bar">
+        <NavLink className="theme-brand" to="/" end>
+          LifeAtlas
+        </NavLink>
         <button
           type="button"
           className="theme-toggle"
@@ -293,6 +269,9 @@ function App() {
             <span />
           </span>
         </button>
+        <NavLink className="nav-brand" to="/" end onClick={() => setNavOpen(false)}>
+          LifeAtlas
+        </NavLink>
         {navOpen && (
           <div id="site-menu" className="side-nav-links">
             <NavLink to="/" end onClick={() => setNavOpen(false)}>Home</NavLink>
@@ -311,9 +290,6 @@ function App() {
           <div className="article-layout">
             <div className="article-main">
               <div className="article-top">
-                <button type="button" className="home-button" onClick={goHome}>
-                  Life<span>Atlas</span>
-                </button>
                 <span className="save-slot" title={signedIn ? undefined : "Sign in to save"}>
                   <button
                     type="button"
@@ -357,6 +333,7 @@ function App() {
                 died={facts.died}
                 occupations={facts.occupations}
                 nationalities={facts.nationalities}
+                birthPlace={facts.birthPlace}
                 factsReady={factsReady}
               />
               <section className="rail-card">
@@ -372,6 +349,7 @@ function App() {
         <Route path="/about" element={<About />} /> 
       </Routes>
       </div>
+      <Footer />
     </div>
   )
 }

@@ -76,4 +76,28 @@ function fetchLabels(ids) {
         return labels
         })
 }
-export default fetchFacts;
+function fetchHumanIds(qids) {
+    if (qids.length === 0) return Promise.resolve(new Set())
+
+    return fetch(
+        `https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${qids.join("|")}&props=claims&format=json&origin=*`
+    )
+        .then((response) => {
+            if (!response.ok) throw new Error("Network was not ok")
+            return response.json()
+        })
+        .then((data) => {
+            const humans = new Set()
+            qids.forEach((qid) => {
+                const claims = data.entities[qid] && data.entities[qid].claims && data.entities[qid].claims.P31
+                const isHuman = (claims || []).some((claim) => {
+                    const value = claim.mainsnak && claim.mainsnak.datavalue && claim.mainsnak.datavalue.value
+                    return value && value.id === "Q5"
+                })
+                if (isHuman) humans.add(qid)
+            })
+            return humans
+        })
+}
+export default fetchFacts
+export { fetchHumanIds }

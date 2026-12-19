@@ -99,4 +99,48 @@ function fetchSectionText(title, sectionId) {
             return fallback.slice(0, 40)
         })
 }
-export { fetchSummary, fetchArticle, fetchSection, fetchSectionText }
+function resolvedTitle(query, title) {
+    let next = title
+    const normalized = (query.normalized || []).find((item) => item.from === next)
+    if (normalized) next = normalized.to
+    const redirect = (query.redirects || []).find((item) => item.from === next)
+    if (redirect) next = redirect.to
+    return next
+}
+
+function fetchCards(titles) {
+    if (titles.length === 0) return Promise.resolve([])
+    const params = new URLSearchParams({
+        action: "query",
+        format: "json",
+        origin: "*",
+        redirects: "1",
+        prop: "pageimages|description|pageprops",
+        piprop: "thumbnail",
+        pithumbsize: "480",
+        ppprop: "wikibase_item",
+        titles: titles.join("|"),
+    })
+    return fetch(`https://en.wikipedia.org/w/api.php?${params}`)
+        .then((response) => {
+            return fetchResponse(response)
+        })
+        .then((data) => {
+            const query = data.query || {}
+            const pages = Object.values(query.pages || {})
+            return titles.map((title) => {
+                const wanted = resolvedTitle(query, title)
+                const page = pages.find((item) => item.title === wanted)
+                if (!page || page.missing !== undefined) {
+                    return { title, description: "", imageUrl: "", qid: "" }
+                }
+                return {
+                    title: page.title,
+                    description: page.description || "",
+                    imageUrl: page.thumbnail ? page.thumbnail.source : "",
+                    qid: page.pageprops ? page.pageprops.wikibase_item || "" : "",
+                }
+            })
+        })
+}
+export { fetchSummary, fetchArticle, fetchSection, fetchSectionText, fetchCards }

@@ -28,4 +28,34 @@ function fetchPageviews(title) {
             })
         })
 }
-export default fetchPageviews;
+function dayPath(daysAgo) {
+    const date = new Date()
+    date.setUTCDate(date.getUTCDate() - daysAgo)
+    const year = date.getUTCFullYear()
+    const month = String(date.getUTCMonth() + 1).padStart(2, "0")
+    const day = String(date.getUTCDate()).padStart(2, "0")
+    return `${year}/${month}/${day}`
+}
+
+function fetchTopArticles(daysAgo) {
+    return fetch(`https://wikimedia.org/api/rest_v1/metrics/pageviews/top/en.wikipedia/all-access/${dayPath(daysAgo)}`)
+        .then((response) => {
+            if (!response.ok) throw new Error("Network was not ok.")
+            return response.json()
+        })
+        .then((data) => {
+            const articles = data.items && data.items[0] && data.items[0].articles
+            if (!articles) return []
+            return articles.map((item) => ({
+                title: item.article.replaceAll("_", " "),
+                views: item.views,
+            }))
+        })
+}
+
+function fetchRecentTopArticles() {
+    return fetchTopArticles(1).catch(() => fetchTopArticles(2)).catch(() => fetchTopArticles(3))
+}
+
+export default fetchPageviews
+export { fetchRecentTopArticles }

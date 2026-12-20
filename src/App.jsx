@@ -257,30 +257,60 @@ function App() {
   return (
     <div className="app-shell">
       <header className="theme-bar">
-        <NavLink className="theme-brand" to="/" end>
-          <LogoMark />
-          LifeAtlas
-        </NavLink>
         <button
           type="button"
-          className="theme-toggle"
-          onClick={toggleTheme}
-          aria-pressed={theme === "dark"}
-          aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          className={navOpen ? "nav-toggle header-nav-toggle is-open" : "nav-toggle header-nav-toggle"}
+          aria-expanded={navOpen}
+          aria-controls="site-menu"
+          aria-label={navOpen ? "Close menu" : "Open menu"}
+          onClick={() => setNavOpen((open) => !open)}
         >
-          <span className="theme-icon" key={theme} aria-hidden="true">
-            {theme === "dark" ? (
-              <svg viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 24 24">
-                <path d="M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5z" />
-              </svg>
-            )}
+          <span className="sandwich" aria-hidden="true">
+            <span />
+            <span />
+            <span />
           </span>
         </button>
+        <NavLink className="theme-brand" to="/" end>
+          <LogoMark />
+          <span className="theme-brand-name">LifeAtlas</span>
+        </NavLink>
+        <div className="header-search">
+          <SearchBar onSelect={openArticle} listId="header-search-suggestions" />
+        </div>
+        <div className="header-actions">
+          <NavLink
+            to="/account"
+            className={({ isActive }) => (isActive ? "account-toggle is-active" : "account-toggle")}
+            aria-label={signedIn ? "Account, signed in" : "Account"}
+            onClick={() => setNavOpen(false)}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="3.25" />
+              <path d="M5.4 19.1c.75-3.15 3.3-4.9 6.6-4.9s5.85 1.75 6.6 4.9" />
+            </svg>
+          </NavLink>
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={toggleTheme}
+            aria-pressed={theme === "dark"}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            <span className="theme-icon" key={theme} aria-hidden="true">
+              {theme === "dark" ? (
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24">
+                  <path d="M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5z" />
+                </svg>
+              )}
+            </span>
+          </button>
+        </div>
       </header>
       <div className="app-body">
       <nav className={navOpen ? "side-nav is-open" : "side-nav"}>

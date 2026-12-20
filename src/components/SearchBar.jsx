@@ -13,7 +13,7 @@ function pagesFrom(data) {
     return pages
 }
 
-function SearchBar({ onSelect }) {
+function SearchBar({ onSelect, listId = "search-suggestions" }) {
     const [query, setQuery] = useState("")
     const [results, setResults] = useState([])
     const [resultsQuery, setResultsQuery] = useState("")
@@ -129,7 +129,7 @@ function SearchBar({ onSelect }) {
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
                         aria-autocomplete="list"
-                        aria-controls="search-suggestions"
+                        aria-controls={listId}
                     />
                     <button type="submit" className="search-button" disabled={!trimmed || submitting}>
                         {submitting ? "Searching" : "Search"}
@@ -138,7 +138,7 @@ function SearchBar({ onSelect }) {
             </form>
 
             {visibleResults.length > 0 && (
-            <ul className="suggestions" id="search-suggestions">
+            <ul className="suggestions" id={listId}>
                 {visibleResults.map((result) => (
                     <li key={result.pageid}>
                         <button

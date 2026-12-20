@@ -17,9 +17,9 @@
   --shadow: 0 16px 40px rgba(0, 0, 0, 0.08);
   --accent-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
   --footer-bg: #ffffff;
-  --footer-ink: #242424;
-  --footer-muted: rgba(36, 36, 36, 0.72);
-  --footer-faint: rgba(36, 36, 36, 0.46);
+  --footer-ink: #1a1a1a;
+  --footer-muted: #2a2a2a;
+  --footer-faint: #3f3f3f;
   --footer-line: rgba(36, 36, 36, 0.12);
 
   --font-heading: "Source Serif 4", Georgia, "Times New Roman", serif;
@@ -47,8 +47,8 @@
   --accent-shadow: 0 14px 36px rgba(243, 234, 223, 0.14);
   --footer-bg: #171315;
   --footer-ink: #f3eadf;
-  --footer-muted: rgba(243, 234, 223, 0.72);
-  --footer-faint: rgba(243, 234, 223, 0.42);
+  --footer-muted: rgba(243, 234, 223, 0.86);
+  --footer-faint: rgba(243, 234, 223, 0.68);
   --footer-line: rgba(243, 234, 223, 0.12);
 }
 html {

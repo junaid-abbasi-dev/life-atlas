@@ -71,7 +71,7 @@ function Home({ recent, openArticle }) {
     <main className="home">
       <div className="article-layout home-layout">
         <div className="home-panel">
-          <SearchBar onSelect={openArticle} />
+          <SearchBar onSelect={openArticle} recent={recent} />
           <p className="home-kicker">{email ? "Welcome back" : "Wikipedia, then ask"}</p>
           <h1>LifeAtlas AI</h1>
           <p className="home-lead">
@@ -276,7 +276,7 @@ function App() {
           <span className="theme-brand-name">LifeAtlas</span>
         </NavLink>
         <div className="header-search">
-          <SearchBar onSelect={openArticle} listId="header-search-suggestions" />
+          <SearchBar onSelect={openArticle} listId="header-search-suggestions" recent={recent} />
         </div>
         <div className="header-actions">
           <NavLink
@@ -366,7 +366,7 @@ function App() {
                 </span>
               </div>
               <div className="article-search">
-                <SearchBar onSelect={openArticle} />
+                <SearchBar onSelect={openArticle} recent={recent} />
               </div>
               {loading ? (
                 <div className="article-loading" role='status' aria-label='Loading this article'/>

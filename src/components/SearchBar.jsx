@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { fetchSummary } from '../api/wikipedia.js'
 
 function searchUrl(text) {
     return "https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=" +
@@ -13,17 +14,25 @@ function pagesFrom(data) {
     return pages
 }
 
-function SearchBar({ onSelect, listId = "search-suggestions" }) {
+function SearchBar({ onSelect, listId = "search-suggestions", recent = [] }) {
     const [query, setQuery] = useState("")
     const [results, setResults] = useState([])
     const [resultsQuery, setResultsQuery] = useState("")
     const [searched, setSearched] = useState(false)
     const [pending, setPending] = useState(false)
     const [submitting, setSubmitting] = useState(false)
+    const [focused, setFocused] = useState(false)
+    const [recentPeople, setRecentPeople] = useState([])
     const submitSeq = useRef(0)
 
     const trimmed = query.trim()
     const active = trimmed.length >= 2
+    const recentTitles = recent.filter((title, index) => {
+        const label = title.replaceAll("_", " ")
+        return recent.findIndex((item) => item.replaceAll("_", " ") === label) === index
+    })
+    const recentKey = recentTitles.join("|")
+    const showRecent = focused && !trimmed && recentTitles.length > 0
 
     useEffect(() => {
         if (!active) return
@@ -59,8 +68,43 @@ function SearchBar({ onSelect, listId = "search-suggestions" }) {
         }
     }, [active, trimmed])
 
+    useEffect(() => {
+        if (!showRecent) return
+
+        let ignore = false
+        Promise.all(
+            recentTitles.map((title) =>
+                fetchSummary(title)
+                    .then((profile) => ({
+                        title,
+                        description: profile.description || "Recent search",
+                        imageUrl: profile.imageUrl || "",
+                    }))
+                    .catch(() => ({
+                        title,
+                        description: "Recent search",
+                        imageUrl: "",
+                    }))
+            )
+        ).then((people) => {
+            if (!ignore) setRecentPeople(people)
+        })
+
+        return () => {
+            ignore = true
+        }
+    }, [showRecent, recentKey])
+
     const visibleResults = active ? results : []
     const showEmpty = trimmed.length > 0 && searched && resultsQuery === trimmed && !pending && !submitting && visibleResults.length === 0
+    const recentItems = recentTitles.map((title) => {
+        const person = recentPeople.find((item) => item.title === title)
+        return {
+            title,
+            description: person?.description || "Recent search",
+            imageUrl: person?.imageUrl || "",
+        }
+    })
 
     function choose(title) {
         submitSeq.current += 1
@@ -71,6 +115,7 @@ function SearchBar({ onSelect, listId = "search-suggestions" }) {
         setSearched(false)
         setPending(false)
         setSubmitting(false)
+        setFocused(false)
     }
 
     function handleSubmit(event) {
@@ -112,10 +157,28 @@ function SearchBar({ onSelect, listId = "search-suggestions" }) {
             })
     }
 
+    function handleBlur() {
+        window.setTimeout(() => {
+            const wrap = document.activeElement && document.activeElement.closest(".search-wrap")
+            if (!wrap) setFocused(false)
+        }, 120)
+    }
+
+    useEffect(() => {
+        if (!focused) return
+
+        function handlePointerDown(event) {
+            if (!event.target.closest(".search-wrap")) setFocused(false)
+        }
+
+        document.addEventListener("pointerdown", handlePointerDown)
+        return () => document.removeEventListener("pointerdown", handlePointerDown)
+    }, [focused])
+
     return (
-        <>
+        <div className="search-wrap">
             <form className="search-form" onSubmit={handleSubmit}>
-                <label className="search-field">
+                <label className="search-field" onMouseDown={() => setFocused(true)}>
                     <span className="search-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24">
                             <circle cx="11" cy="11" r="6.5" />
@@ -128,6 +191,9 @@ function SearchBar({ onSelect, listId = "search-suggestions" }) {
                         placeholder="Search a person"
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
+                        onMouseDown={() => setFocused(true)}
+                        onFocus={() => setFocused(true)}
+                        onBlur={handleBlur}
                         aria-autocomplete="list"
                         aria-controls={listId}
                     />
@@ -137,6 +203,30 @@ function SearchBar({ onSelect, listId = "search-suggestions" }) {
                 </label>
             </form>
 
+            {showRecent && (
+            <ul className="suggestions" id={listId}>
+                <li className="suggestions-label">Recent searches</li>
+                {recentItems.map((person) => (
+                    <li key={person.title}>
+                        <button
+                            className="suggestion"
+                            type="button"
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={() => choose(person.title)}
+                        >
+                            {person.imageUrl && (
+                                <img src={person.imageUrl} alt="" />
+                            )}
+                            <span className="suggestion-copy">
+                                <span className="suggestion-title">{person.title.replaceAll("_", " ")}</span>
+                                <span className="suggestion-desc">{person.description}</span>
+                            </span>
+                        </button>
+                    </li>
+                ))}
+            </ul>
+            )}
+
             {visibleResults.length > 0 && (
             <ul className="suggestions" id={listId}>
                 {visibleResults.map((result) => (
@@ -144,6 +234,7 @@ function SearchBar({ onSelect, listId = "search-suggestions" }) {
                         <button
                             className="suggestion"
                             type="button"
+                            onMouseDown={(event) => event.preventDefault()}
                             onClick={() => choose(result.title)}
                         >
                             {result.thumbnail?.source && (
@@ -164,7 +255,7 @@ function SearchBar({ onSelect, listId = "search-suggestions" }) {
                     No Wikipedia pages matched “{trimmed}”.
                 </p>
             )}
-        </>
+        </div>
     )
 }
 export default SearchBar;

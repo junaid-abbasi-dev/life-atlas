@@ -79,7 +79,11 @@
   box-shadow: var(--shadow);
 }
 .search-field:focus-within {
-  box-shadow: 0 0 0 2px var(--ink), var(--shadow);
+  box-shadow: var(--shadow);
+}
+.prompt:focus,
+.prompt:focus-visible {
+  outline: none;
 }
 .search-icon {
   display: grid;
@@ -140,6 +144,13 @@
 }
 .recent-suggestions {
   margin-top: 0;
+}
+.suggestions-label {
+  margin: 0.35rem 0.75rem 0.2rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 .prompt::placeholder,
 .ask-input::placeholder {
@@ -2487,7 +2498,7 @@ color: var(--ink);
   }
 
   .search-field:focus-within {
-    box-shadow: var(--glass-highlight), 0 0 0 2px color-mix(in srgb, var(--ink) 55%, transparent);
+    box-shadow: var(--glass-highlight), var(--glass-shadow);
   }
 
   .side-nav a.active,

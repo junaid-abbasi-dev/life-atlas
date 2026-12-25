@@ -330,6 +330,7 @@ function Footer() {
               <p>Pages</p>
               <Link to="/">Home</Link>
               <Link to="/explore">Explore</Link>
+              <Link to="/saved">Saved</Link>
               <Link to="/account">Account</Link>
               <Link to="/about">About</Link>
             </div>

@@ -48,26 +48,28 @@ function ResetPassword() {
                 <h1>Reset password</h1>
                 <p className="saved-lead">Choose a new password for your LifeAtlas account.</p>
             </header>
-            {!token && <p className="account-message account-error">That reset link is missing a token.</p>}
-            {token && !done && (
-                <form className="account-form" onSubmit={submit}>
-                    <label>
-                        <span>New password</span>
-                        <input name="password" type="password" autoComplete="new-password" minLength={8} required />
-                    </label>
-                    {message && (
-                        <p className={error ? "account-message account-error" : "account-message"} role="status">
-                            {message}
-                        </p>
-                    )}
-                    <button type="submit" className="account-primary" disabled={busy}>
-                        Save password
-                    </button>
-                </form>
-            )}
-            {done && (
-                <p className="account-message" role="status">{message}</p>
-            )}
+            <div className="account-card">
+                {!token && <p className="account-message account-error">That reset link is missing a token.</p>}
+                {token && !done && (
+                    <form className="account-form" onSubmit={submit}>
+                        <label>
+                            <span>New password</span>
+                            <input name="password" type="password" autoComplete="new-password" minLength={8} required />
+                        </label>
+                        {message && (
+                            <p className={error ? "account-message account-error" : "account-message"} role="status">
+                                {message}
+                            </p>
+                        )}
+                        <button type="submit" className="account-primary account-submit" disabled={busy}>
+                            {busy ? "Saving…" : "Save password"}
+                        </button>
+                    </form>
+                )}
+                {done && (
+                    <p className="account-message" role="status">{message}</p>
+                )}
+            </div>
             <p className="account-reset-back">
                 <Link to="/account">Back to account</Link>
             </p>

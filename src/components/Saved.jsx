@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom"
 import { fetchSummary } from "../api/wikipedia.js"
-import Account, { authHeaders, readSession } from "./Account"
+import { authHeaders, clearSession, readSession } from "../session"
 
 const apiUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:5555"
 
@@ -166,14 +166,22 @@ function PersonCard({ person, onRemove, onSave }) {
 
 function Saved() {
     const [people, setPeople] = useState([])
-    const [accountName, setAccountName] = useState(() => readSession().username || readSession().email)
+    const [signedIn, setSignedIn] = useState(() => Boolean(readSession().token))
 
     useEffect(() => {
-        if (!accountName) return
+        if (!signedIn) return
         fetch(`${apiUrl}/people`, { headers: authHeaders() })
-            .then((response) => response.ok ? response.json() : [])
+            .then((response) => {
+                if (response.status === 401) {
+                    clearSession()
+                    setSignedIn(false)
+                    setPeople([])
+                    return []
+                }
+                return response.ok ? response.json() : []
+            })
             .then((data) => setPeople(Array.isArray(data) ? data : []))
-    }, [accountName])
+    }, [signedIn])
 
     function removePerson(id) {
         fetch(`${apiUrl}/people/${id}`, { method: "DELETE", headers: authHeaders() })
@@ -206,19 +214,19 @@ function Saved() {
     return (
         <main className="saved-page">
             <header className="saved-header">
-                <p className="saved-kicker">Account</p>
-                <h1>Your account</h1>
+                <p className="saved-kicker">Library</p>
+                <h1>Saved</h1>
                 <p className="saved-lead">
-                    {accountName
-                        ? "Manage the articles and notes saved to this account."
-                        : "Sign in to manage your articles and notes."}
+                    {signedIn
+                        ? "Open, rename, or remove the people saved to this account."
+                        : "Sign in to see the people and notes saved to your account."}
                 </p>
             </header>
-            <Account onSession={(name) => {
-                setAccountName(name)
-                if (!name) setPeople([])
-            }} />
-            {accountName && (people.length === 0 ? (
+            {!signedIn ? (
+                <p className="saved-signin">
+                    <Link className="account-primary" to="/account">Sign in</Link>
+                </p>
+            ) : people.length === 0 ? (
                 <div className="saved-empty">
                     <p>Your knowledge library starts here.</p>
                 </div>
@@ -239,7 +247,7 @@ function Saved() {
                         ))}
                     </ul>
                 </>
-            ))}
+            )}
         </main>
     )
 }

@@ -8,10 +8,12 @@ import PageViewsChart from './components/PageViewsChart'
 import { fetchSummary, fetchArticle, fetchSection, fetchBornToday, fetchEventToday } from './api/wikipedia.js'
 import fetchFacts, { fetchHumanIds } from './api/wikidata.js'
 import fetchPageviews from './api/pageviews.js'
-import { Routes, Route, NavLink, Navigate, useNavigate, useMatch, useLocation } from 'react-router-dom'
+import { Routes, Route, NavLink, useNavigate, useMatch, useLocation } from 'react-router-dom'
 
 import Saved from "./components/Saved"
-import Account, { authHeaders, readSession } from "./components/Account"
+import AccountPage from "./components/AccountPage"
+import Account from "./components/Account"
+import { authHeaders, clearSession, readSession } from "./session"
 import ResetPassword from "./components/ResetPassword"
 import Explore from "./components/Explore.jsx"
 import About from "./components/About.jsx"
@@ -239,14 +241,16 @@ function App() {
   const [readyTitle, setReadyTitle] = useState("")
   const [recent, setRecent] = useState(readRecent)
   const [savedTitle, setSavedTitle] = useState("")
+  const [saveError, setSaveError] = useState("")
   const [navOpen, setNavOpen] = useState(false)
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme === "dark" ? "dark" : "light")
   const [authOpen, setAuthOpen] = useState(false)
+  const [accountTick, setAccountTick] = useState(0)
   const requestTitle = useRef("")
   const saveAfterAuth = useRef(false)
 
   const loading = Boolean(selectedTitle) && readyTitle !== selectedTitle
-  const signedIn = Boolean(readSession().token)
+  const signedIn = Boolean(readSession().token) && accountTick >= 0
 
   useEffect(() => {
     if (!selectedTitle) return
@@ -304,6 +308,7 @@ function App() {
     setPageViews([])
     setSections([])
     setReadyTitle("")
+    setSaveError("")
     navigate("/article/" + encodeURIComponent(title))
   }
 
@@ -314,24 +319,42 @@ function App() {
     setTheme(next)
   }
 
+  function askToSignIn() {
+    saveAfterAuth.current = true
+    setAuthOpen(true)
+  }
+
   function savePerson() {
     if (!selectedTitle || savedTitle === selectedTitle) return
     if (!readSession().token) {
-      saveAfterAuth.current = true
-      setAuthOpen(true)
+      askToSignIn()
       return
     }
     const title = selectedTitle
+    setSaveError("")
     fetch(`${apiUrl}/people`, {
       method: "POST",
       headers: authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ title, image_url: imageUrl }),
     }).then((response) => {
-      if (response.ok) setSavedTitle(title)
+      if (response.ok) {
+        setSavedTitle(title)
+        return
+      }
+      if (response.status === 401) {
+        clearSession()
+        setAccountTick((tick) => tick + 1)
+        askToSignIn()
+        return
+      }
+      setSaveError("This person could not be saved. Try again.")
+    }).catch(() => {
+      setSaveError("This person could not be saved. Try again.")
     })
   }
 
   function handleAuth(nextEmail) {
+    setAccountTick((tick) => tick + 1)
     if (!nextEmail) return
     setAuthOpen(false)
     if (saveAfterAuth.current) {
@@ -344,6 +367,21 @@ function App() {
     saveAfterAuth.current = false
     setAuthOpen(false)
   }
+
+  useEffect(() => {
+    if (!readSession().token) return
+    let ignore = false
+    fetch(`${apiUrl}/people`, { headers: authHeaders() })
+      .then((response) => {
+        if (ignore || response.status !== 401) return
+        clearSession()
+        setAccountTick((tick) => tick + 1)
+      })
+      .catch(() => {})
+    return () => {
+      ignore = true
+    }
+  }, [accountTick])
 
   // Direct loads / refresh of /article/... still get remembered.
   useEffect(() => {
@@ -451,6 +489,7 @@ function App() {
           <div id="site-menu" className="side-nav-links">
             <NavLink to="/" end onClick={() => setNavOpen(false)}>Home</NavLink>
             <NavLink to="/explore" onClick={() => setNavOpen(false)}>Explore</NavLink>
+            <NavLink to="/saved" onClick={() => setNavOpen(false)}>Saved</NavLink>
             <NavLink to="/account" onClick={() => setNavOpen(false)}>Account</NavLink>
             <NavLink to="/about" onClick={() => setNavOpen(false)}>About</NavLink>
           </div>
@@ -466,6 +505,7 @@ function App() {
           <div className="article-layout">
             <div className="article-main">
               <div className="article-top">
+                {saveError && <p className="save-error" role="alert">{saveError}</p>}
                 <button
                   type="button"
                   className={savedTitle === selectedTitle ? "save-article is-saved" : "save-article"}
@@ -518,9 +558,9 @@ function App() {
         </main>
         }/>
         <Route path='/explore' element={<Explore openArticle={openArticle} />} />
-        <Route path="/account" element={<Saved />} />
+        <Route path="/account" element={<AccountPage onSession={handleAuth} />} />
         <Route path="/reset" element={<ResetPassword />} />
-        <Route path="/saved" element={<Navigate to="/account" replace />} />
+        <Route path="/saved" element={<Saved />} />
         <Route path="/about" element={<About />} /> 
       </Routes>
       </div>

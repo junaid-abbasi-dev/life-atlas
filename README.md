@@ -13,16 +13,16 @@ Live site: [https://junaid-abbasi-dev.github.io/life-atlas/](https://junaid-abba
 - Open a section, such as Biography or Work, and read its text.
 - Ask a question in the chat. The reply is written from that article.
 - Return to a recent search. The last five titles stay in the browser after a refresh.
-- Save the open article. The Account page lists those people.
+- Save the open article. The Saved page lists those people.
 - Rename or remove a saved person, and add, edit, or delete that person's notes.
 
-A sidebar links to Home, Explore, Account, and About. Home is the search page. `/saved` redirects to Account.
+A sidebar links to Home, Explore, Saved, Account, and About. Home is the search page. Saved people live on `#/saved`. Account is only for sign-in and account settings.
 
-The LifeAtlas logo on an article returns to the homepage. Each person has a shareable `#/article/...` URL. Routes use the hash (`#/explore`, `#/account`, `#/about`) so GitHub Pages serves `index.html` with HTTP 200 on open and refresh. `404.html` redirects an old path such as `/article/...` to the matching hash URL.
+The LifeAtlas logo on an article returns to the homepage. Each person has a shareable `#/article/...` URL. Routes use the hash (`#/explore`, `#/saved`, `#/account`, `#/about`) so GitHub Pages serves `index.html` with HTTP 200 on open and refresh. `404.html` redirects an old path such as `/article/...` to the matching hash URL.
 
 ## How a search becomes a page
 
-The homepage, the article, and Account are routes in the same React app. The article title comes from the hash URL, `#/article/:title`. An empty match is the homepage.
+The homepage, the article, Saved, and Account are routes in the same React app. The article title comes from the hash URL, `#/article/:title`. An empty match is the homepage.
 
 Choosing a result navigates to that article. The new title starts these Wikipedia requests at the same time:
 
@@ -50,7 +50,7 @@ Closing the chat, or opening another person, drops a reply that is still in prog
 
 Flask in `backend/app.py` stores two related tables in SQLite. A `Person` has an id and a title. A `Note` has an id, a body, and a `person_id` that points at one person. The database file is `backend/instance/lifeatlas.db`. `create_all()` creates the tables when the app starts.
 
-The Save button on an article sends `POST /people` with that article's title. The Account page then:
+The Save button on an article sends `POST /people` with that article's title. The Saved page then:
 
 - lists people with `GET /people`
 - opens a person's article from the name link
@@ -110,7 +110,8 @@ src/
     PageViewsChart.jsx         # 30-day and 90-day chart
     AskBox.jsx                 # chat; posts to Flask /api/ask
     Account.jsx                # sign up, sign in, and the session token
-    Saved.jsx                  # the Account page: saved people and notes
+    AccountPage.jsx            # the Account page: sign-in and settings
+    Saved.jsx                  # the Saved page: saved people and notes
   api/
     wikipedia.js               # summary, full text, sections
     wikidata.js                # dates, birth place, occupation, nationality

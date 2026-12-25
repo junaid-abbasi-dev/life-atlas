@@ -1,39 +1,51 @@
-import { useState } from "react"
+import { useId, useState } from "react"
+import { Link } from "react-router-dom"
+import { authHeaders, clearSession, readSession, saveSession } from "../session"
 
 const apiUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:5555"
-const TOKEN_KEY = "lifeatlas.token"
-const EMAIL_KEY = "lifeatlas.email"
-const USERNAME_KEY = "lifeatlas.username"
 
-export function readSession() {
-    return {
-        token: localStorage.getItem(TOKEN_KEY) || "",
-        email: localStorage.getItem(EMAIL_KEY) || "",
-        username: localStorage.getItem(USERNAME_KEY) || "",
-    }
+function PasswordField({
+    name,
+    label,
+    autoComplete,
+    value,
+    onChange,
+    minLength,
+    visible,
+    onToggle,
+    autoFocus = false,
+}) {
+    const inputId = useId()
+    return (
+        <div className="account-field">
+            <label htmlFor={inputId}>{label}</label>
+            <span className="account-password">
+                <input
+                    id={inputId}
+                    name={name}
+                    type={visible ? "text" : "password"}
+                    autoComplete={autoComplete}
+                    value={value}
+                    onChange={onChange}
+                    minLength={minLength}
+                    autoFocus={autoFocus}
+                    required
+                />
+                <button
+                    type="button"
+                    className="account-show"
+                    onClick={onToggle}
+                    aria-pressed={visible}
+                    aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+                >
+                    {visible ? "Hide" : "Show"}
+                </button>
+            </span>
+        </div>
+    )
 }
 
-export function authHeaders(extra = {}) {
-    const { token } = readSession()
-    return {
-        ...extra,
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    }
-}
-
-function saveSession(data) {
-    localStorage.setItem(TOKEN_KEY, data.token)
-    localStorage.setItem(EMAIL_KEY, data.email)
-    localStorage.setItem(USERNAME_KEY, data.username || "")
-}
-
-function clearSession() {
-    localStorage.removeItem(TOKEN_KEY)
-    localStorage.removeItem(EMAIL_KEY)
-    localStorage.removeItem(USERNAME_KEY)
-}
-
-function Account({ onSession }) {
+function Account({ onSession, layout = "dialog" }) {
     const [session, setSession] = useState(readSession)
     const [mode, setMode] = useState("signin")
     const [login, setLogin] = useState("")
@@ -43,6 +55,11 @@ function Account({ onSession }) {
     const [message, setMessage] = useState("")
     const [error, setError] = useState(false)
     const [busy, setBusy] = useState(false)
+    const [showPassword, setShowPassword] = useState(false)
+    const [showCurrent, setShowCurrent] = useState(false)
+    const [showNext, setShowNext] = useState(false)
+    const [showDelete, setShowDelete] = useState(false)
+    const [confirmDelete, setConfirmDelete] = useState(false)
 
     function switchMode(next) {
         if (next === "signup" && mode === "signin") {
@@ -58,6 +75,7 @@ function Account({ onSession }) {
         setMode(next)
         setMessage("")
         setError(false)
+        setShowPassword(false)
     }
 
     function clearFields() {
@@ -65,6 +83,8 @@ function Account({ onSession }) {
         setUsername("")
         setEmail("")
         setPassword("")
+        setShowPassword(false)
+        setConfirmDelete(false)
     }
 
     function applySession(next) {
@@ -189,6 +209,8 @@ function Account({ onSession }) {
             saveSession(data)
             applySession({ token: data.token, email: data.email, username: data.username })
             form.reset()
+            setShowCurrent(false)
+            setShowNext(false)
             setMessage("Password updated.")
         } catch {
             setError(true)
@@ -201,6 +223,11 @@ function Account({ onSession }) {
     async function deleteAccount(event) {
         event.preventDefault()
         const form = event.target
+        if (!confirmDelete) {
+            setError(true)
+            setMessage("Confirm that you want to delete this account.")
+            return
+        }
         setBusy(true)
         setMessage("")
         setError(false)
@@ -228,38 +255,89 @@ function Account({ onSession }) {
         }
     }
 
+    const page = layout === "page"
+    const guestTitle = mode === "signup"
+        ? "Create your account"
+        : mode === "forgot"
+            ? "Reset your password"
+            : "Welcome back"
+    const guestLead = mode === "signup"
+        ? "Save people, write notes, and keep your library with you."
+        : mode === "forgot"
+            ? "Enter the email on your account and we will send a reset link."
+            : "Sign in to open your saved people and notes."
+    const submitLabel = busy
+        ? (mode === "signup" ? "Creating account…" : mode === "forgot" ? "Sending…" : "Signing in…")
+        : (mode === "signup" ? "Create account" : mode === "forgot" ? "Send reset link" : "Sign in")
+
     if (session.token) {
         const displayName = session.username || session.email
+        const initial = displayName.trim().charAt(0).toUpperCase() || "?"
         return (
-            <section className="account">
-                <div className="account-signed-in">
-                    <p>Signed in as {displayName}</p>
+            <section className={page ? "account is-page is-member" : "account is-member"}>
+                <div className="account-profile">
+                    <span className="account-avatar" aria-hidden="true">{initial}</span>
+                    <div className="account-profile-copy">
+                        <p className="account-profile-name">{displayName}</p>
+                        {session.email && session.username && (
+                            <p className="account-profile-email">{session.email}</p>
+                        )}
+                    </div>
                     <button type="button" className="account-secondary" onClick={signOut}>
                         Sign out
                     </button>
                 </div>
-                <form className="account-form" onSubmit={changePassword}>
-                    <label>
-                        <span>Current password</span>
-                        <input name="current_password" type="password" autoComplete="current-password" required />
-                    </label>
-                    <label>
-                        <span>New password</span>
-                        <input name="new_password" type="password" autoComplete="new-password" minLength={8} required />
-                    </label>
-                    <button type="submit" className="account-secondary" disabled={busy}>
-                        Change password
-                    </button>
-                </form>
-                <form className="account-form" onSubmit={deleteAccount}>
-                    <label>
-                        <span>Delete account</span>
-                        <input name="delete_password" type="password" autoComplete="current-password" required />
-                    </label>
-                    <button type="submit" className="account-secondary" disabled={busy}>
-                        Delete account
-                    </button>
-                </form>
+                {page && (
+                    <p className="account-saved-link">
+                        <Link to="/saved">View saved people</Link>
+                    </p>
+                )}
+                <div className="account-settings">
+                    <form className="account-panel account-form" onSubmit={changePassword}>
+                        <h2>Password</h2>
+                        <p className="account-panel-lead">Use at least 8 characters. You will stay signed in on this device.</p>
+                        <PasswordField
+                            name="current_password"
+                            label="Current password"
+                            autoComplete="current-password"
+                            visible={showCurrent}
+                            onToggle={() => setShowCurrent((open) => !open)}
+                        />
+                        <PasswordField
+                            name="new_password"
+                            label="New password"
+                            autoComplete="new-password"
+                            minLength={8}
+                            visible={showNext}
+                            onToggle={() => setShowNext((open) => !open)}
+                        />
+                        <button type="submit" className="account-primary" disabled={busy}>
+                            {busy ? "Saving…" : "Update password"}
+                        </button>
+                    </form>
+                    <form className="account-panel account-form account-danger" onSubmit={deleteAccount}>
+                        <h2>Delete account</h2>
+                        <p className="account-panel-lead">This removes your saved people and notes. This cannot be undone.</p>
+                        <PasswordField
+                            name="delete_password"
+                            label="Password"
+                            autoComplete="current-password"
+                            visible={showDelete}
+                            onToggle={() => setShowDelete((open) => !open)}
+                        />
+                        <label className="account-check">
+                            <input
+                                type="checkbox"
+                                checked={confirmDelete}
+                                onChange={(event) => setConfirmDelete(event.target.checked)}
+                            />
+                            <span>I understand this account will be deleted.</span>
+                        </label>
+                        <button type="submit" className="account-danger-button" disabled={busy}>
+                            {busy ? "Deleting…" : "Delete account"}
+                        </button>
+                    </form>
+                </div>
                 {message && (
                     <p className={error ? "account-message account-error" : "account-message"} role="status">
                         {message}
@@ -270,110 +348,114 @@ function Account({ onSession }) {
     }
 
     return (
-        <section className="account">
-            <form className="account-form" onSubmit={submit}>
-                {mode === "signin" && (
-                    <label>
-                        <span>Email or username</span>
-                        <input
-                            name="login"
-                            type="text"
-                            autoComplete="username"
-                            value={login}
-                            onChange={(event) => setLogin(event.target.value)}
-                            autoFocus
-                            required
-                        />
-                    </label>
-                )}
-                {(mode === "signup" || mode === "forgot") && (
-                    <label>
-                        <span>Email</span>
-                        <input
-                            name="email"
-                            type="email"
-                            autoComplete="email"
-                            value={email}
-                            onChange={(event) => setEmail(event.target.value)}
-                            autoFocus
-                            required
-                        />
-                    </label>
-                )}
-                {mode === "signup" && (
-                    <label>
-                        <span>Username</span>
-                        <input
-                            name="username"
-                            type="text"
-                            autoComplete="nickname"
-                            placeholder="Letters, numbers, or underscores"
-                            value={username}
-                            onChange={(event) => setUsername(event.target.value)}
-                            minLength={3}
-                            maxLength={24}
-                            required
-                        />
-                        <small className="account-hint">A short name for your account. This is not your email.</small>
-                    </label>
-                )}
+        <section className={page ? "account is-page is-guest" : "account is-guest"}>
+            <div className={page ? "account-card" : "account-card is-compact"}>
                 {mode !== "forgot" && (
-                    <label>
-                        <span>Password</span>
-                        <input
+                    <div className="account-tabs" role="tablist" aria-label="Account">
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={mode === "signin"}
+                            className={mode === "signin" ? "account-tab is-active" : "account-tab"}
+                            onClick={() => switchMode("signin")}
+                        >
+                            Sign in
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={mode === "signup"}
+                            className={mode === "signup" ? "account-tab is-active" : "account-tab"}
+                            onClick={() => switchMode("signup")}
+                        >
+                            Create account
+                        </button>
+                    </div>
+                )}
+                {page && mode === "forgot" && (
+                    <>
+                        <h2>{guestTitle}</h2>
+                        <p className="account-lead">{guestLead}</p>
+                    </>
+                )}
+                <form className="account-form" onSubmit={submit}>
+                    {mode === "signin" && (
+                        <label>
+                            <span>Email or username</span>
+                            <input
+                                name="login"
+                                type="text"
+                                autoComplete="username"
+                                value={login}
+                                onChange={(event) => setLogin(event.target.value)}
+                                autoFocus
+                                required
+                            />
+                        </label>
+                    )}
+                    {(mode === "signup" || mode === "forgot") && (
+                        <label>
+                            <span>Email</span>
+                            <input
+                                name="email"
+                                type="email"
+                                autoComplete="email"
+                                value={email}
+                                onChange={(event) => setEmail(event.target.value)}
+                                autoFocus
+                                required
+                            />
+                        </label>
+                    )}
+                    {mode === "signup" && (
+                        <label>
+                            <span>Username</span>
+                            <input
+                                name="username"
+                                type="text"
+                                autoComplete="nickname"
+                                placeholder="Letters, numbers, or underscores"
+                                value={username}
+                                onChange={(event) => setUsername(event.target.value)}
+                                minLength={3}
+                                maxLength={24}
+                                required
+                            />
+                            <small className="account-hint">A short name for your account. This is not your email.</small>
+                        </label>
+                    )}
+                    {mode !== "forgot" && (
+                        <PasswordField
                             name="password"
-                            type="password"
+                            label="Password"
                             autoComplete={mode === "signup" ? "new-password" : "current-password"}
                             value={password}
                             onChange={(event) => setPassword(event.target.value)}
                             minLength={mode === "signup" ? 8 : undefined}
-                            required
+                            visible={showPassword}
+                            onToggle={() => setShowPassword((open) => !open)}
                         />
-                    </label>
-                )}
-                {message && (
-                    <p className={error ? "account-message account-error" : "account-message"} role="status">
-                        {message}
-                    </p>
-                )}
-                <div className="account-actions">
+                    )}
                     {mode === "signin" && (
-                        <>
-                            <button type="submit" className="account-primary" disabled={busy}>
-                                Sign in
-                            </button>
-                            <button type="button" className="account-secondary" onClick={() => switchMode("signup")}>
-                                Sign up
-                            </button>
-                        </>
+                        <button type="button" className="account-text-button" onClick={() => switchMode("forgot")}>
+                            Forgot password?
+                        </button>
                     )}
-                    {mode === "signup" && (
-                        <>
-                            <button type="submit" className="account-primary" disabled={busy}>
-                                Sign up
-                            </button>
-                            <button type="button" className="account-secondary" onClick={() => switchMode("signin")}>
-                                Sign in
-                            </button>
-                        </>
+                    {message && (
+                        <p className={error ? "account-message account-error" : "account-message"} role="status">
+                            {message}
+                        </p>
                     )}
-                    {mode === "forgot" && (
-                        <>
-                            <button type="submit" className="account-primary" disabled={busy}>
-                                Send reset link
-                            </button>
-                            <button type="button" className="account-secondary" onClick={() => switchMode("signin")}>
-                                Back to sign in
-                            </button>
-                        </>
-                    )}
-                </div>
-                {mode === "signin" && (
-                    <button type="button" className="account-text-button" onClick={() => switchMode("forgot")}>
-                        Forgot password
+                    <button type="submit" className="account-primary account-submit" disabled={busy}>
+                        {submitLabel}
                     </button>
-                )}
-            </form>
+                    {mode === "forgot" && (
+                        <button type="button" className="account-text-button" onClick={() => switchMode("signin")}>
+                            Back to sign in
+                        </button>
+                    )}
+                </form>
+            </div>
         </section>
     )
 }

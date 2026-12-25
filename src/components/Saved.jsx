@@ -166,17 +166,14 @@ function PersonCard({ person, onRemove, onSave }) {
 
 function Saved() {
     const [people, setPeople] = useState([])
-    const [email, setEmail] = useState(() => readSession().email)
+    const [accountName, setAccountName] = useState(() => readSession().username || readSession().email)
 
     useEffect(() => {
-        if (!email) {
-            setPeople([])
-            return
-        }
+        if (!accountName) return
         fetch(`${apiUrl}/people`, { headers: authHeaders() })
             .then((response) => response.ok ? response.json() : [])
             .then((data) => setPeople(Array.isArray(data) ? data : []))
-    }, [email])
+    }, [accountName])
 
     function removePerson(id) {
         fetch(`${apiUrl}/people/${id}`, { method: "DELETE", headers: authHeaders() })
@@ -212,13 +209,16 @@ function Saved() {
                 <p className="saved-kicker">Account</p>
                 <h1>Your account</h1>
                 <p className="saved-lead">
-                    {email
+                    {accountName
                         ? "Manage the articles and notes saved to this account."
                         : "Sign in to manage your articles and notes."}
                 </p>
             </header>
-            <Account onSession={setEmail} />
-            {email && (people.length === 0 ? (
+            <Account onSession={(name) => {
+                setAccountName(name)
+                if (!name) setPeople([])
+            }} />
+            {accountName && (people.length === 0 ? (
                 <div className="saved-empty">
                     <p>Your knowledge library starts here.</p>
                 </div>

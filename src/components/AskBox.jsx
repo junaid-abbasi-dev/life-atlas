@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { contextForQuestion } from "../articleExcerpt.js";
 
 const apiUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:5555"
@@ -20,6 +21,7 @@ function errorText(error) {
 }
 
 function AskBox({ article, title = "", born = "", died = "", occupations = [], nationalities = [], birthPlace = "" }) {
+    const personName = title.replaceAll("_", " ")
     const [open, setOpen] = useState(false)
     const [question, setQuestion] = useState("");
     const [messages, setMessages] = useState([])
@@ -124,7 +126,7 @@ function AskBox({ article, title = "", born = "", died = "", occupations = [], n
         fetch(`${apiUrl}/api/ask`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ question: asked, article: articleForAnswer }),
+            body: JSON.stringify({ question: asked, article: articleForAnswer, title: personName }),
             signal: controller.signal,
         })
             .then(async (response) => {
@@ -180,14 +182,14 @@ function AskBox({ article, title = "", born = "", died = "", occupations = [], n
 
     const articleReady = Boolean(article)
 
-    return (
+    return createPortal(
         <div className={open ? "ask-dock is-open" : "ask-dock"}>
             {open && (
             <div className="ask-popup" id="ask-popup">
                 <div className="ask-popup-head">
                     <div>
                         <p>Ask LifeAtlas</p>
-                        <span>{title ? `Asking about ${title}` : "Answers come only from this article"}</span>
+                        <span>{personName ? `Asking about ${personName}` : "Ask about this life"}</span>
                     </div>
                     <button type="button" className="chat-close" onClick={closeChat}>
                         Close
@@ -202,18 +204,22 @@ function AskBox({ article, title = "", born = "", died = "", occupations = [], n
                         key={index}
                         className={message.from === "you" ? "chat-you" : "chat-atlas"}
                     >
+                        {message.from === "atlas" && <span className="chat-name">LifeAtlas</span>}
                         <p className="chat-text">{message.text}</p>
                     </div>
                     ))}
                     {loading && (
-                    <p className="chat-atlas chat-loading" role="status">
-                        Looking through the article
-                        <span className="chat-dots" aria-hidden="true">
-                            <span></span>
-                            <span></span>
-                            <span></span>
-                        </span>
-                    </p>
+                    <div className="chat-atlas chat-loading" role="status">
+                        <span className="chat-name">LifeAtlas</span>
+                        <p className="chat-text">
+                            Looking this up
+                            <span className="chat-dots" aria-hidden="true">
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                            </span>
+                        </p>
+                    </div>
                     )}
                     {error && !loading && (
                     <div className="chat-error" role="alert">
@@ -231,7 +237,7 @@ function AskBox({ article, title = "", born = "", died = "", occupations = [], n
                         ref={inputRef}
                         className="ask-input"
                         type="text"
-                        placeholder="Ask about this article"
+                        placeholder="Ask about this life"
                         value={question}
                         maxLength={QUESTION_LIMIT}
                         enterKeyHint="send"
@@ -244,8 +250,13 @@ function AskBox({ article, title = "", born = "", died = "", occupations = [], n
                         className="ask-button"
                         disabled={loading || !question.trim() || !articleReady}
                         title={articleReady ? undefined : "Article text is still loading"}
+                        aria-label="Ask"
                     >
-                        {loading ? "…" : "Ask"}
+                        {loading ? "…" : (
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M12 19V5M6.5 10.5 12 5l5.5 5.5" />
+                            </svg>
+                        )}
                     </button>
                 </form>
                 <p className="ask-limit" id="ask-limit">Up to {QUESTION_LIMIT.toLocaleString()} characters.</p>
@@ -263,7 +274,8 @@ function AskBox({ article, title = "", born = "", died = "", occupations = [], n
             >
                 {open ? "Close" : "Ask this life"}
             </button>
-        </div>
+        </div>,
+        document.body
     )
 }
 export default AskBox;

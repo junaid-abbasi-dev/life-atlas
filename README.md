@@ -38,7 +38,7 @@ Each response updates the page as it arrives, so the name can show before the ch
 
 ## How a question is answered
 
-The chat in `src/components/AskBox.jsx` sends the question to Flask with `POST /api/ask`. The address is `VITE_API_URL` when that variable is set, and `http://127.0.0.1:5555` otherwise. The route lives in `backend/app.py`. It asks Gemini (`gemini-3.5-flash-lite`) to answer only from the article text, plus the born, birth place, died, occupation, and nationality lines already on the page.
+The chat in `src/components/AskBox.jsx` sends the question to Flask with `POST /api/ask`. The address is `VITE_API_URL` when that variable is set, and `http://127.0.0.1:5555` otherwise. The route lives in `backend/app.py`. It asks Gemini (`gemini-3.5-flash-lite`) to answer about the named person, using the article text first, plus the born, birth place, died, occupation, and nationality lines already on the page. If the article does not cover the question, the model may use well-known facts about that person and should say when it goes beyond the article.
 
 A full Wikipedia extract is long enough that this request hangs, so the browser sends the opening of the article plus paragraphs that share words with the question, capped at about 2,800 characters. Questions are limited to 1,000 characters and are sent as plain text. The browser stops waiting after 30 seconds and shows an error with Try again. Flask also caps the passage and stops waiting after 28 seconds, which takes effect after the Render service is redeployed.
 
@@ -81,6 +81,8 @@ python3 -m flask --app backend/app run --debug --port 5555
 ```
 
 Install the packages in `requirements.txt` first if that command cannot import them. The React app calls `http://127.0.0.1:5555` unless `VITE_API_URL` is set. Asking a question needs Flask running, with `GEMINI_API_KEY` in `.env`. Flask loads that file on startup.
+
+Accounts use `JWT_SECRET` in `.env`. Signup mail uses `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, and `MAIL_FROM`. `FRONTEND_URL` is the site address used in password-reset links. If mail is not configured, Flask writes the message to `backend/instance/outbox.log` instead of sending it.
 
 Other scripts:
 
@@ -126,7 +128,7 @@ Under 640 pixels wide, the name stacks above the life dates, chart dates shorten
 
 ## Deploy
 
-Pushes to `main` run `.github/workflows/deploy.yml`. The workflow installs dependencies with `npm ci`, runs `npm run build`, and publishes the `dist` folder to GitHub Pages. That build is the React site only. Questions, accounts, and notes are handled by the Flask app hosted on Render. The build receives that public address as `VITE_API_URL`. The Gemini key stays on Render, not in the website. Redeploy that Flask service after backend changes so the ask timeout and passage cap are live. `GEMINI_API_KEY` must be set in the service environment.
+Pushes to `main` run `.github/workflows/deploy.yml`. The workflow installs dependencies with `npm ci`, runs `npm run build`, and publishes the `dist` folder to GitHub Pages. That build is the React site only. Questions, accounts, and notes are handled by the Flask app hosted on Render. The build receives that public address as `VITE_API_URL`. The Gemini key stays on Render, not in the website. Redeploy that Flask service after backend changes so the ask timeout and passage cap are live. `GEMINI_API_KEY`, `JWT_SECRET`, and the mail settings must be set in the service environment.
 
 `vite.config.js` sets `base` to `/life-atlas/` with the trailing slash. That prefix is required so the built JavaScript, CSS, and favicon load from the project site instead of the domain root.
 

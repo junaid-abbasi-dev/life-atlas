@@ -14,18 +14,29 @@ function spaFallback() {
     closeBundle() {
       const indexPath = resolve(rootDir, "dist", "index.html")
       if (!existsSync(indexPath)) return
-      const redirect = `<script>
-(function () {
-  var base = "/life-atlas";
-  var path = location.pathname;
-  if (path.indexOf(base) === 0) path = path.slice(base.length);
-  path = path.replace(/^\\/+/, "").replace(/\\/+$/, "");
-  if (!path || path === "index.html" || /\\.[a-z0-9]+$/i.test(path)) return;
-  location.replace(base + "/#/" + path + location.search);
-})();
-</script>`
+      const redirect = `<script src="/life-atlas/spa-fallback.js"></script>`
       const html = readFileSync(indexPath, "utf8").replace("<head>", "<head>" + redirect)
       writeFileSync(resolve(rootDir, "dist", "404.html"), html)
+    },
+  }
+}
+
+function productionCsp() {
+  const csp = [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src https://fonts.gstatic.com",
+    "img-src 'self' https: data:",
+    "connect-src 'self' https://life-atlas-1vye.onrender.com https://en.wikipedia.org https://www.wikidata.org https://wikimedia.org https://upload.wikimedia.org",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join("; ")
+  return {
+    name: "production-csp",
+    transformIndexHtml(html, ctx) {
+      if (ctx.server) return html
+      return html.replace("<head>", `<head>\n    <meta http-equiv="Content-Security-Policy" content="${csp}" />`)
     },
   }
 }
@@ -33,5 +44,5 @@ function spaFallback() {
 // https://vite.dev/config/
 export default defineConfig({
   base: "/life-atlas/",
-  plugins: [react(), spaFallback()],
+  plugins: [react(), spaFallback(), productionCsp()],
 })

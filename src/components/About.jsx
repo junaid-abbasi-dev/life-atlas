@@ -14,11 +14,17 @@ function About() {
           Opening a section loads that part of the article.
         </p>
         <p>
-          Ask this life is meant to answer from the open article only.
-          Your question and a passage from that article are sent to the LifeAtlas server, which asks a language model to reply using that text.
-          If the passage does not say it, the reply should say so.
-          The chat is not a search of the rest of the web.
+          Ask this life answers questions about the person on the page.
+          Your question, that person's name, and a passage from the article are sent to the LifeAtlas server, which asks a language model to reply.
+          The model uses the article first. If the article does not cover the question, it may use well-known facts about that person, and it should say when it goes beyond the article.
+          The chat is not a live search of the rest of the web.
           If the answer service is unavailable, the chat shows an error and you can try again.
+          Chat questions are not saved on your account. They are sent to the answer service so a reply can be written.
+        </p>
+        <p>
+          An account stores your username, email, saved people, and notes.
+          Other signed-in users cannot open that list.
+          Passwords are stored as hashes, and signing out ends the current session.
         </p>
         <p>
           Article text and photos are from English Wikipedia and are licensed under CC BY-SA.

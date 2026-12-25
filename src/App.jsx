@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import './App.css'
 import SearchBar from './components/SearchBar'
 import ProfileHeader from './components/ProfileHeader'
@@ -10,7 +11,8 @@ import fetchPageviews from './api/pageviews.js'
 import { Routes, Route, NavLink, Navigate, useNavigate, useMatch, useLocation } from 'react-router-dom'
 
 import Saved from "./components/Saved"
-import { authHeaders, readSession } from "./components/Account"
+import Account, { authHeaders, readSession } from "./components/Account"
+import ResetPassword from "./components/ResetPassword"
 import Explore from "./components/Explore.jsx"
 import About from "./components/About.jsx"
 import Footer from "./components/Footer.jsx"
@@ -37,7 +39,8 @@ function homeCandidates(recent) {
 }
 
 function Home({ recent, openArticle }) {
-  const email = readSession().email
+  const session = readSession()
+  const displayName = session.username || session.email
   const [people, setPeople] = useState([])
   const [bornToday, setBornToday] = useState([])
   const [bornStatus, setBornStatus] = useState("loading")
@@ -119,10 +122,10 @@ function Home({ recent, openArticle }) {
   return (
     <main className="home">
       <div className="home-panel">
-        <p className="home-kicker">{email ? "Welcome back" : "Wikipedia, then ask"}</p>
+        <p className="home-kicker">{displayName ? "Welcome back" : "Wikipedia, then ask"}</p>
         <h1>LifeAtlas AI</h1>
         <p className="home-lead">
-          {email ? `Signed in as ${email}.` : "Find a person and ask about their life."}
+          {displayName ? `Signed in as ${displayName}.` : "Find a person and ask about their life."}
         </p>
         <div className="home-search">
           <SearchBar onSelect={openArticle} recent={recent} />
@@ -238,7 +241,9 @@ function App() {
   const [savedTitle, setSavedTitle] = useState("")
   const [navOpen, setNavOpen] = useState(false)
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme === "dark" ? "dark" : "light")
+  const [authOpen, setAuthOpen] = useState(false)
   const requestTitle = useRef("")
+  const saveAfterAuth = useRef(false)
 
   const loading = Boolean(selectedTitle) && readyTitle !== selectedTitle
   const signedIn = Boolean(readSession().token)
@@ -310,7 +315,12 @@ function App() {
   }
 
   function savePerson() {
-    if (!selectedTitle || savedTitle === selectedTitle || !readSession().token) return
+    if (!selectedTitle || savedTitle === selectedTitle) return
+    if (!readSession().token) {
+      saveAfterAuth.current = true
+      setAuthOpen(true)
+      return
+    }
     const title = selectedTitle
     fetch(`${apiUrl}/people`, {
       method: "POST",
@@ -319,6 +329,20 @@ function App() {
     }).then((response) => {
       if (response.ok) setSavedTitle(title)
     })
+  }
+
+  function handleAuth(nextEmail) {
+    if (!nextEmail) return
+    setAuthOpen(false)
+    if (saveAfterAuth.current) {
+      saveAfterAuth.current = false
+      savePerson()
+    }
+  }
+
+  function closeAuth() {
+    saveAfterAuth.current = false
+    setAuthOpen(false)
   }
 
   // Direct loads / refresh of /article/... still get remembered.
@@ -335,6 +359,15 @@ function App() {
     }, 0)
     return () => clearTimeout(timer)
   }, [selectedTitle])
+
+  useEffect(() => {
+    if (!authOpen) return
+    function onKey(event) {
+      if (event.key === "Escape") closeAuth()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [authOpen])
 
   return (
     <div className="app-shell">
@@ -433,20 +466,18 @@ function App() {
           <div className="article-layout">
             <div className="article-main">
               <div className="article-top">
-                <span className="save-slot" title={signedIn ? undefined : "Sign in to save"}>
-                  <button
-                    type="button"
-                    className="save-article"
-                    onClick={savePerson}
-                    disabled={!selectedTitle || savedTitle === selectedTitle || !signedIn}
-                    aria-describedby={signedIn ? undefined : "save-signin-hint"}
-                  >
-                    {savedTitle === selectedTitle ? "Saved" : "Save"}
-                  </button>
-                  {!signedIn && (
-                    <span id="save-signin-hint" className="save-hint">Sign in to save</span>
-                  )}
-                </span>
+                <button
+                  type="button"
+                  className={savedTitle === selectedTitle ? "save-article is-saved" : "save-article"}
+                  onClick={savePerson}
+                  disabled={!selectedTitle || savedTitle === selectedTitle}
+                  aria-label={savedTitle === selectedTitle ? "Saved" : "Save"}
+                  aria-pressed={savedTitle === selectedTitle}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M7 4.75h10A1.25 1.25 0 0 1 18.25 6v13.1L12 15.4 5.75 19.1V6A1.25 1.25 0 0 1 7 4.75z" />
+                  </svg>
+                </button>
               </div>
               <div className="article-search">
                 <SearchBar onSelect={openArticle} recent={recent} />
@@ -488,12 +519,34 @@ function App() {
         }/>
         <Route path='/explore' element={<Explore openArticle={openArticle} />} />
         <Route path="/account" element={<Saved />} />
+        <Route path="/reset" element={<ResetPassword />} />
         <Route path="/saved" element={<Navigate to="/account" replace />} />
         <Route path="/about" element={<About />} /> 
       </Routes>
       </div>
       </div>
       <Footer />
+      {authOpen && createPortal(
+        <div className="auth-overlay" onClick={closeAuth}>
+          <div
+            className="auth-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="auth-dialog-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="auth-dialog-head">
+              <h2 id="auth-dialog-title">Save this life</h2>
+              <button type="button" className="auth-dialog-close" onClick={closeAuth} aria-label="Close">
+                Close
+              </button>
+            </div>
+            <p className="auth-dialog-lead">Sign in or create an account to save this article.</p>
+            <Account onSession={handleAuth} />
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   )
 }

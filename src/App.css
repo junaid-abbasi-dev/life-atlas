@@ -678,32 +678,98 @@ h2 {
 }
 .save-article {
   flex: 0 0 auto;
-  font: inherit;
-  font-size: 0.95rem;
-  font-weight: 600;
-  padding: 0.65rem 1.2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
   border: none;
-  border-radius: 999px;
-  background: var(--red);
-  color: var(--on-accent);
+  border-radius: 50%;
+  background: var(--wash);
+  color: var(--ink);
   cursor: pointer;
 }
+.save-article svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.save-article:hover:not(:disabled) {
+  background: var(--red);
+  color: var(--on-accent);
+}
+.save-article.is-saved,
 .save-article:disabled {
-  background: var(--wash);
-  color: var(--muted);
+  background: var(--red);
+  color: var(--on-accent);
   cursor: default;
 }
-.save-slot {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.3rem;
+.save-article.is-saved svg,
+.save-article:disabled svg {
+  fill: currentColor;
 }
-.save-hint {
+
+.auth-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgba(18, 16, 20, 0.42);
+}
+.auth-dialog {
+  box-sizing: border-box;
+  width: min(26rem, 100%);
+  padding: 1.25rem 1.25rem 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--paper);
   color: var(--ink);
-  font-size: 0.78rem;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.18);
+}
+.auth-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.auth-dialog h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
   line-height: 1.2;
-  text-align: right;
+}
+.auth-dialog-close {
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 0.35rem 0.15rem;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.auth-dialog-lead {
+  margin: 0.55rem 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+.auth-dialog .account {
+  max-width: none;
+  margin-top: 0.35rem;
+}
+.auth-dialog .account-form {
+  margin-top: 0.85rem;
 }
 
 .section-button {
@@ -935,7 +1001,7 @@ white-space: nowrap;
 }
 .ask-dock {
 position: fixed;
-z-index: 20;
+z-index: 60;
 right: 1.5rem;
 bottom: 1.5rem;
 display: flex;
@@ -943,6 +1009,7 @@ flex-direction: column;
 align-items: flex-end;
 gap: 0.85rem;
 width: auto;
+max-height: calc(100dvh - 2rem);
 margin: 0;
 background: transparent;
 border: none;
@@ -951,6 +1018,7 @@ box-shadow: none;
 .ask-launcher {
 position: relative;
 z-index: 1;
+flex: 0 0 auto;
 display: inline-flex;
 align-items: center;
 justify-content: center;
@@ -975,47 +1043,51 @@ position: static;
 display: flex;
 flex-direction: column;
 width: min(26rem, calc(100vw - 2rem));
-max-height: min(36rem, 74vh);
-background: var(--raised);
-border: none;
-border-radius: 18px;
+max-height: min(36rem, calc(100dvh - 7.5rem));
+min-height: 0;
+background: var(--paper);
+border: 1px solid var(--line);
+border-radius: 22px;
 overflow: hidden;
-box-shadow: var(--shadow);
+box-shadow: 0 24px 64px rgba(0, 0, 0, 0.14);
 }
 .ask-popup-head {
 display: flex;
-align-items: flex-start;
+flex: 0 0 auto;
+align-items: center;
 justify-content: space-between;
 gap: 1rem;
-padding: 1rem 1rem 0.9rem;
-background: var(--red);
-color: var(--on-accent);
+padding: 0.95rem 1.05rem;
+background: var(--paper);
+color: var(--ink);
+border-bottom: 1px solid var(--line);
 }
 .ask-popup-head p {
 margin: 0;
-font-size: 1.15rem;
+font-size: 0.98rem;
 font-weight: 700;
 letter-spacing: -0.03em;
 text-transform: none;
 }
 .ask-popup-head span {
 display: block;
-margin-top: 0.2rem;
-font-size: 0.8rem;
+margin-top: 0.15rem;
+font-size: 0.78rem;
 font-weight: 400;
 letter-spacing: 0;
-color: color-mix(in srgb, var(--on-accent) 82%, transparent);
+color: var(--muted);
 }
 .ask-popup-head .chat-close {
-color: var(--on-accent);
+color: var(--muted);
 font-weight: 600;
 }
 .ask-bar {
 display: flex;
+flex: 0 0 auto;
 gap: 0.5rem;
 align-items: center;
-padding: 0.7rem;
-background: var(--raised);
+padding: 0.75rem 0.85rem 0.9rem;
+background: var(--paper);
 }
 .ask-bar .ask-label {
 position: absolute;
@@ -1030,21 +1102,37 @@ border: 0;
 .ask-bar .ask-input {
 flex: 1;
 margin-top: 0;
-background: var(--field);
+min-height: 2.85rem;
+padding: 0.7rem 1rem;
+background: var(--raised);
 color: var(--ink);
 }
 .ask-bar .ask-button {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+flex: 0 0 auto;
+width: 2.85rem;
+height: 2.85rem;
 margin-top: 0;
+padding: 0;
 background: var(--red);
+}
+.ask-bar .ask-button svg {
+width: 1.15rem;
+height: 1.15rem;
+fill: none;
+stroke: currentColor;
+stroke-width: 2.2;
+stroke-linecap: round;
+stroke-linejoin: round;
 }
 .ask-button:disabled {
 opacity: 0.55;
 cursor: default;
 }
 .chat-loading {
-display: flex;
-align-items: center;
-gap: 0.45rem;
+display: block;
 }
 .chat-dots {
 display: inline-flex;
@@ -1075,18 +1163,19 @@ opacity: 1;
 }
 .answer-window {
 flex: 1 1 auto;
-min-height: 16rem;
+min-height: 0;
+height: clamp(6.5rem, 28vh, 16rem);
 max-height: 24rem;
 overflow-y: auto;
-padding: 1rem;
-background: var(--wash);
+padding: 1.05rem 1.1rem 0.85rem;
+background: var(--paper);
 color: var(--ink);
 }
 .chat-empty {
-margin: 0.4rem 0 0;
+margin: 1.4rem 0.2rem 0;
 color: var(--muted);
-font-size: 0.95rem;
-line-height: 1.45;
+font-size: 0.98rem;
+line-height: 1.5;
 }
 .chat-error {
 margin: 0.35rem 0;
@@ -1111,11 +1200,14 @@ font-size: 0.9rem;
 cursor: pointer;
 }
 .ask-limit {
-margin: 0;
-padding: 0 0.7rem 0.55rem;
-background: var(--paper);
-color: var(--muted);
-font-size: 0.75rem;
+position: absolute;
+width: 1px;
+height: 1px;
+padding: 0;
+margin: -1px;
+overflow: hidden;
+clip: rect(0, 0, 0, 0);
+border: 0;
 }
 .chat-close {
 display: block;
@@ -1131,11 +1223,20 @@ cursor: pointer;
 .chat-you,
 .chat-atlas {
 width: fit-content;
-max-width: 75%;
-margin: 0.35rem 0;
-padding: 0.55rem 0.8rem;
-border-radius: 14px;
-line-height: 1.45;
+max-width: 86%;
+margin: 0.7rem 0;
+padding: 0;
+border-radius: 0;
+line-height: 1.55;
+}
+.chat-name {
+display: block;
+margin: 0 0 0.28rem;
+color: var(--muted);
+font-size: 0.72rem;
+font-weight: 700;
+letter-spacing: 0.04em;
+text-transform: uppercase;
 }
 .chat-text {
 margin: 0;
@@ -1143,13 +1244,35 @@ overflow-wrap: anywhere;
 }
 .chat-you {
 margin-left: auto;
-background: var(--red);
-color: var(--on-accent);
+padding: 0.7rem 0.95rem;
+border-radius: 18px 18px 6px 18px;
+background: var(--raised);
+color: var(--ink);
 }
 .chat-atlas {
 margin-right: auto;
-background: var(--paper);
+max-width: 100%;
+background: transparent;
 color: var(--ink);
+}
+.chat-loading .chat-text {
+display: flex;
+align-items: center;
+gap: 0.45rem;
+}
+@media (min-width: 641px) {
+.ask-popup {
+width: min(32rem, calc(100vw - 3rem));
+height: min(38rem, calc(100dvh - 5.5rem));
+max-height: min(38rem, calc(100dvh - 5.5rem));
+}
+.answer-window {
+height: auto;
+max-height: none;
+}
+.ask-dock.is-open .ask-launcher {
+display: none;
+}
 }
 
 .article-loading {
@@ -1579,6 +1702,12 @@ color: var(--ink);
   color: var(--ink);
 }
 
+.account-hint {
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
 .account-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1622,6 +1751,21 @@ color: var(--ink);
 
 .account-error {
   color: var(--error);
+}
+
+.account-text-button {
+  justify-self: start;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.account-reset-back {
+  margin-top: 1.25rem;
 }
 
 .account-signed-in {
@@ -2020,7 +2164,7 @@ color: var(--ink);
     bottom: 0.75rem;
   }
   .ask-popup {
-    width: min(22rem, calc(100vw - 1.5rem));
+    width: min(32rem, calc(100vw - 1.5rem));
   }
 }
 
@@ -2105,7 +2249,7 @@ color: var(--ink);
     min-height: 44px;
   }
   .article-top .save-article {
-    width: auto;
+    width: 2.75rem;
     min-height: 44px;
   }
   .article {
@@ -2196,9 +2340,10 @@ color: var(--ink);
   }
   .ask-bar .ask-button {
     flex: 0 0 auto;
-    min-width: 3.5rem;
+    min-width: 2.85rem;
   }
   .answer-window {
+    min-height: 0;
     max-height: min(42vh, 18rem);
   }
   html.chat-open,
@@ -2238,6 +2383,7 @@ color: var(--ink);
   }
   .ask-dock.is-open .answer-window {
     min-height: 0;
+    height: auto;
     max-height: none;
   }
   .ask-dock.is-open .ask-bar {
@@ -2469,6 +2615,7 @@ color: var(--ink);
 .nav-toggle,
 .search-button,
 .save-article,
+.auth-dialog-close,
 .ask-launcher,
 .ask-button,
 .section-button,
@@ -2499,7 +2646,6 @@ color: var(--ink);
 }
 
 .search-button:hover,
-.save-article:hover:not(:disabled),
 .ask-launcher:hover,
 .ask-button:hover:not(:disabled),
 .account-primary:hover:not(:disabled) {
@@ -2566,6 +2712,7 @@ color: var(--ink);
   .nav-toggle,
   .search-button,
   .save-article,
+  .auth-dialog-close,
   .ask-launcher,
   .ask-button,
   .section-button,
@@ -2613,7 +2760,7 @@ color: var(--ink);
   padding: 0;
   background: var(--paper);
 }
-.app-shell:has(.ask-dock) .site-footer {
+body:has(.ask-dock) .site-footer {
   padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
 }
 .site-footer {
@@ -2746,7 +2893,7 @@ color: var(--ink);
   .site-footer-wrap {
     padding: 0;
   }
-  .app-shell:has(.ask-dock) .site-footer {
+  body:has(.ask-dock) .site-footer {
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
   .site-footer {
@@ -2861,6 +3008,7 @@ color: var(--ink);
 
   .theme-toggle,
   .account-toggle,
+  .save-article,
   .nav-toggle,
   .nav-toggle.is-open,
   .search-field,
@@ -2886,6 +3034,7 @@ color: var(--ink);
 
   .theme-toggle,
   .account-toggle,
+  .save-article,
   .nav-toggle,
   .nav-toggle.is-open {
     background: var(--glass-bg);
@@ -2894,7 +3043,10 @@ color: var(--ink);
   .theme-toggle:hover,
   .theme-toggle[aria-pressed="true"],
   .account-toggle:hover,
-  .account-toggle.is-active {
+  .account-toggle.is-active,
+  .save-article:hover:not(:disabled),
+  .save-article.is-saved,
+  .save-article:disabled {
     background: color-mix(in srgb, var(--red) 82%, transparent);
     color: var(--on-accent);
     border-color: transparent;
@@ -2923,9 +3075,9 @@ color: var(--ink);
   }
 
   .ask-popup-head {
-    background: color-mix(in srgb, var(--red) 78%, transparent);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
+    background: var(--paper);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   .ask-launcher {
@@ -2934,6 +3086,18 @@ color: var(--ink);
     backdrop-filter: var(--glass-blur);
     box-shadow: var(--glass-highlight), var(--accent-shadow);
     border: 1px solid var(--glass-border);
+  }
+
+  .ask-popup,
+  .ask-bar,
+  .answer-window,
+  .ask-limit,
+  .ask-bar .ask-input,
+  .auth-dialog,
+  .auth-dialog .account-form input {
+    background: var(--paper);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   .site-footer-wrap,

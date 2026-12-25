@@ -198,6 +198,7 @@ def send_resend(to_address, subject, body, sender):
         headers={
             "Authorization": f"Bearer {os.environ['RESEND_API_KEY'].strip()}",
             "Content-Type": "application/json",
+            "User-Agent": "LifeAtlas/1.0",
         },
     )
     try:

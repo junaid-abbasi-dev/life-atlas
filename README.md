@@ -82,7 +82,7 @@ python3 -m flask --app backend/app run --debug --port 5555
 
 Install the packages in `requirements.txt` first if that command cannot import them. The React app calls `http://127.0.0.1:5555` unless `VITE_API_URL` is set. Asking a question needs Flask running, with `GEMINI_API_KEY` in `.env`. Flask loads that file on startup.
 
-Accounts use `JWT_SECRET` in `.env`. Signup mail uses `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, and `MAIL_FROM`. `FRONTEND_URL` is the site address used in password-reset links. If mail is not configured, Flask writes the message to `backend/instance/outbox.log` instead of sending it.
+Accounts use `JWT_SECRET` in `.env`. Local signup mail uses `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, and `MAIL_FROM`. The live Render free service cannot use those Gmail ports, so live mail uses `RESEND_API_KEY` and `MAIL_FROM`. `FRONTEND_URL` is the site address used in password-reset links. If mail is not configured, Flask writes the message to `backend/instance/outbox.log` instead of sending it.
 
 Other scripts:
 
@@ -128,7 +128,7 @@ Under 640 pixels wide, the name stacks above the life dates, chart dates shorten
 
 ## Deploy
 
-Pushes to `main` run `.github/workflows/deploy.yml`. The workflow installs dependencies with `npm ci`, runs `npm run build`, and publishes the `dist` folder to GitHub Pages. That build is the React site only. Questions, accounts, and notes are handled by the Flask app hosted on Render. The build receives that public address as `VITE_API_URL`. The Gemini key stays on Render, not in the website. Redeploy that Flask service after backend changes so the ask timeout and passage cap are live. `GEMINI_API_KEY`, `JWT_SECRET`, and the mail settings must be set in the service environment.
+Pushes to `main` run `.github/workflows/deploy.yml`. The workflow installs dependencies with `npm ci`, runs `npm run build`, and publishes the `dist` folder to GitHub Pages. That build is the React site only. Questions, accounts, and notes are handled by the Flask app hosted on Render. The build receives that public address as `VITE_API_URL`. The Gemini key stays on Render, not in the website. Redeploy that Flask service after backend changes. On Render, the start command should be `gunicorn --bind 0.0.0.0:$PORT backend.app:app`, and the health check path should be `/health`. `GEMINI_API_KEY`, `JWT_SECRET`, `DATABASE_URL`, `FRONTEND_URL`, `MAIL_FROM`, and `RESEND_API_KEY` must be set in the service environment.
 
 `vite.config.js` sets `base` to `/life-atlas/` with the trailing slash. That prefix is required so the built JavaScript, CSS, and favicon load from the project site instead of the domain root.
 

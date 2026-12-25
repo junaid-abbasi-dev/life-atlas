@@ -18,7 +18,7 @@ import ssl
 import time
 from dotenv import load_dotenv
 
-load_dotenv(override=True)
+load_dotenv(override=False)
 
 app = Flask(__name__)
 CORS(app, origins=[
@@ -27,10 +27,16 @@ CORS(app, origins=[
     "https://junaid-abbasi-dev.github.io",
 ])
 
-database_url = os.environ.get("DATABASE_URL", "sqlite:///lifeatlas.db")
-if database_url.startswith("postgres://"):
-    database_url = "postgresql+psycopg://" + database_url[len("postgres://"):]
+def normalize_database_url(url):
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://"):]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://"):]
+    return url
+
+database_url = normalize_database_url(os.environ.get("DATABASE_URL", "sqlite:///lifeatlas.db"))
 app.config["SQLALCHEMY_DATABASE_URI"] = database_url
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True}
 
 db = SQLAlchemy(app)
 
@@ -178,6 +184,25 @@ def hash_token(token):
 def frontend_url():
     return os.environ.get("FRONTEND_URL", "http://localhost:5173/life-atlas").rstrip("/")
 
+def send_resend(to_address, subject, body, sender):
+    payload = json.dumps({
+        "from": sender,
+        "to": [to_address],
+        "subject": subject,
+        "text": body,
+    }).encode()
+    request_obj = urlrequest.Request(
+        "https://api.resend.com/emails",
+        data=payload,
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {os.environ['RESEND_API_KEY']}",
+            "Content-Type": "application/json",
+        },
+    )
+    with urlrequest.urlopen(request_obj, timeout=15) as response:
+        return 200 <= response.status < 300
+
 def send_email(to_address, subject, body):
     sender = os.environ.get("MAIL_FROM") or os.environ.get("MAIL_USERNAME")
     server_name = os.environ.get("MAIL_SERVER")
@@ -187,12 +212,15 @@ def send_email(to_address, subject, body):
     message["To"] = to_address
     message.set_content(body)
 
+    if os.environ.get("RESEND_API_KEY") and sender:
+        return send_resend(to_address, subject, body, sender)
+
     if server_name and sender:
         port = int(os.environ.get("MAIL_PORT") or 587)
         username = os.environ.get("MAIL_USERNAME")
         password = os.environ.get("MAIL_PASSWORD")
         context = ssl.create_default_context()
-        with smtplib.SMTP(server_name, port, timeout=20) as smtp:
+        with smtplib.SMTP(server_name, port, timeout=8) as smtp:
             smtp.starttls(context=context)
             if username and password:
                 smtp.login(username, password)
@@ -214,7 +242,8 @@ def send_welcome(user):
     )
     try:
         return send_email(user.email, "You signed up for LifeAtlas", body)
-    except (OSError, smtplib.SMTPException):
+    except (OSError, smtplib.SMTPException, error.URLError, error.HTTPError) as exc:
+        app.logger.warning("Welcome email failed: %s", exc)
         return False
 
 @app.get("/people")
@@ -404,6 +433,10 @@ def ask():
         return jsonify({"error": "No answer came back. Try again."}), 502
     return jsonify({"answer": answer})
 
+@app.get("/health")
+def health():
+    return jsonify({"ok": True})
+
 @app.post("/signup")
 def signup():
     if not allow_hit(signup_hits, client_key(), 5, 600):
@@ -525,8 +558,8 @@ def forgot_password():
         )
         try:
             send_email(user.email, "Reset your LifeAtlas password", body)
-        except (OSError, smtplib.SMTPException):
-            pass
+        except (OSError, smtplib.SMTPException, error.URLError, error.HTTPError) as exc:
+            app.logger.warning("Reset email failed: %s", exc)
     return jsonify({"ok": True, "message": "If that email has an account, a reset link is on the way."})
 
 @app.post("/reset-password")

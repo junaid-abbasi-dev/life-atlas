@@ -1,6 +1,7 @@
 flask
 flask-cors
 flask-sqlalchemy
+gunicorn
 psycopg[binary]
 PyJWT
 python-dotenv

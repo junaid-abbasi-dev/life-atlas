@@ -196,15 +196,20 @@ def send_resend(to_address, subject, body, sender):
         data=payload,
         method="POST",
         headers={
-            "Authorization": f"Bearer {os.environ['RESEND_API_KEY']}",
+            "Authorization": f"Bearer {os.environ['RESEND_API_KEY'].strip()}",
             "Content-Type": "application/json",
         },
     )
-    with urlrequest.urlopen(request_obj, timeout=15) as response:
-        return 200 <= response.status < 300
+    try:
+        with urlrequest.urlopen(request_obj, timeout=15) as response:
+            return 200 <= response.status < 300
+    except error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", "replace")
+        app.logger.warning("Resend refused the email (%s): %s", exc.code, detail)
+        raise
 
 def send_email(to_address, subject, body):
-    sender = os.environ.get("MAIL_FROM") or os.environ.get("MAIL_USERNAME")
+    sender = (os.environ.get("MAIL_FROM") or os.environ.get("MAIL_USERNAME") or "").strip()
     server_name = os.environ.get("MAIL_SERVER")
     message = EmailMessage()
     message["Subject"] = subject

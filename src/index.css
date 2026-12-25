@@ -25,6 +25,8 @@
   --font-heading: "Source Serif 4", Georgia, "Times New Roman", serif;
   --font-body: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --read-width: 42.5rem;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 :root[data-theme="dark"] {
@@ -55,6 +57,7 @@ html {
   background: var(--bg);
   color: var(--ink);
   overflow-x: clip;
+  scroll-behavior: smooth;
 }
 body {
   margin: 0;
@@ -64,6 +67,15 @@ body {
   background: var(--bg);
   color: var(--ink);
   overflow-x: clip;
+  transition: background-color 0.35s var(--ease-soft), color 0.35s var(--ease-soft);
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  body {
+    transition: none;
+  }
 }
 #root {
   min-width: 0;

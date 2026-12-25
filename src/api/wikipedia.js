@@ -143,4 +143,133 @@ function fetchCards(titles) {
             })
         })
 }
-export { fetchSummary, fetchArticle, fetchSection, fetchSectionText, fetchCards }
+function pageTitle(title) {
+    return (title || "").replaceAll("_", " ")
+}
+function suitableBirthday(person) {
+    const text = `${person.title} ${person.description}`.toLowerCase()
+    return !/child sex|sex traffick|pedophil|child abuse/.test(text)
+}
+function spreadPeople(people, count) {
+    if (people.length <= count) return people
+    const step = people.length / count
+    return Array.from({ length: count }, (_, index) => people[Math.floor(index * step)])
+}
+function fetchViewTotals(titles) {
+    if (titles.length === 0) return Promise.resolve({})
+
+    const batches = []
+    for (let index = 0; index < titles.length; index += 50) {
+        batches.push(titles.slice(index, index + 50))
+    }
+
+    return Promise.all(
+        batches.map((batch) => {
+            const params = new URLSearchParams({
+                action: "query",
+                format: "json",
+                origin: "*",
+                redirects: "1",
+                prop: "pageviews",
+                titles: batch.join("|"),
+            })
+            return fetch(`https://en.wikipedia.org/w/api.php?${params}`)
+                .then((response) => {
+                    return fetchResponse(response)
+                })
+                .then((data) => {
+                    const query = data.query || {}
+                    const totals = {}
+                    Object.values(query.pages || {}).forEach((page) => {
+                        const views = page.pageviews || {}
+                        totals[page.title] = Object.values(views).reduce((sum, value) => sum + (value || 0), 0)
+                    })
+                    batch.forEach((title) => {
+                        const wanted = resolvedTitle(query, title)
+                        if (totals[wanted] != null) totals[title] = totals[wanted]
+                    })
+                    return totals
+                })
+        })
+    ).then((parts) => Object.assign({}, ...parts))
+}
+function todayStamp() {
+    const now = new Date()
+    return {
+        month: String(now.getMonth() + 1).padStart(2, "0"),
+        day: String(now.getDate()).padStart(2, "0"),
+    }
+}
+function suitableEvent(event) {
+    const text = `${event.title} ${event.description} ${event.text}`.toLowerCase()
+    if (/child sex|sex traffick|pedophil|child abuse|jonben[eé]t/.test(text)) return false
+    if (/\b(child|children)\b/.test(text) && /\b(kill|killed|killing|murder|murdered|rape|raped|body)\b/.test(text)) return false
+    return true
+}
+function fetchBornToday() {
+    const { month, day } = todayStamp()
+
+    return fetch(`https://en.wikipedia.org/api/rest_v1/feed/onthisday/births/${month}/${day}`)
+        .then((response) => {
+            return fetchResponse(response)
+        })
+        .then((data) => {
+            const people = (data.births || [])
+                .map((birth) => {
+                    const page = (birth.pages || [])[0]
+                    if (!page) return null
+                    const title = pageTitle(page.normalizedtitle || page.title)
+                    if (!title || title.includes(":")) return null
+                    return {
+                        title,
+                        year: birth.year || "",
+                        description: page.description || birth.text || "",
+                        imageUrl: page.thumbnail ? page.thumbnail.source : "",
+                    }
+                })
+                .filter((person) => person && person.imageUrl && suitableBirthday(person))
+
+            return fetchViewTotals(people.map((person) => person.title))
+                .then((views) => {
+                    return people
+                        .slice()
+                        .sort((left, right) => (views[right.title] || 0) - (views[left.title] || 0))
+                        .slice(0, 6)
+                })
+                .catch(() => spreadPeople(people, 6))
+        })
+}
+function fetchEventToday() {
+    const { month, day } = todayStamp()
+
+    return fetch(`https://en.wikipedia.org/api/rest_v1/feed/onthisday/events/${month}/${day}`)
+        .then((response) => {
+            return fetchResponse(response)
+        })
+        .then((data) => {
+            const events = (data.events || [])
+                .map((event) => {
+                    const page = (event.pages || [])[0]
+                    if (!page) return null
+                    const title = pageTitle(page.normalizedtitle || page.title)
+                    if (!title || title.includes(":")) return null
+                    return {
+                        title,
+                        year: event.year || "",
+                        text: event.text || "",
+                        description: page.description || "",
+                        imageUrl: page.thumbnail ? page.thumbnail.source : "",
+                    }
+                })
+                .filter((event) => event && event.text && suitableEvent(event))
+
+            return fetchViewTotals(events.map((event) => event.title))
+                .then((views) => {
+                    return events
+                        .slice()
+                        .sort((left, right) => (views[right.title] || 0) - (views[left.title] || 0))[0] || null
+                })
+                .catch(() => events.find((event) => event.imageUrl) || events[0] || null)
+        })
+}
+export { fetchSummary, fetchArticle, fetchSection, fetchSectionText, fetchCards, fetchBornToday, fetchEventToday }

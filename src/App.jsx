@@ -4,10 +4,10 @@ import SearchBar from './components/SearchBar'
 import ProfileHeader from './components/ProfileHeader'
 import QuickFacts from './components/QuickFacts'
 import PageViewsChart from './components/PageViewsChart'
-import { fetchSummary, fetchArticle, fetchSection } from './api/wikipedia.js'
-import fetchFacts from './api/wikidata.js'
+import { fetchSummary, fetchArticle, fetchSection, fetchBornToday, fetchEventToday } from './api/wikipedia.js'
+import fetchFacts, { fetchHumanIds } from './api/wikidata.js'
 import fetchPageviews from './api/pageviews.js'
-import { Routes, Route, NavLink, Navigate, useNavigate, useMatch } from 'react-router-dom'
+import { Routes, Route, NavLink, Navigate, useNavigate, useMatch, useLocation } from 'react-router-dom'
 
 import Saved from "./components/Saved"
 import { authHeaders, readSession } from "./components/Account"
@@ -32,18 +32,25 @@ function writeRecent(title) {
 
 const starters = ["Marie Curie", "Ada Lovelace", "Nelson Mandela", "Frida Kahlo"]
 
-function homeTitles(recent) {
-  return [...recent, ...starters.filter((title) => !recent.includes(title))].slice(0, 4)
+function homeCandidates(recent) {
+  return [...recent, ...starters.filter((title) => !recent.includes(title))]
 }
 
 function Home({ recent, openArticle }) {
   const email = readSession().email
   const [people, setPeople] = useState([])
-  const titles = homeTitles(recent)
+  const [bornToday, setBornToday] = useState([])
+  const [bornStatus, setBornStatus] = useState("loading")
+  const [eventToday, setEventToday] = useState(null)
+  const [eventStatus, setEventStatus] = useState("loading")
   const continueTitle = recent[0]
+  const todayLabel = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric" })
+  const titles = people.length
+    ? homeCandidates(recent).filter((title) => pictureFor(title)?.isPerson).slice(0, 4)
+    : starters
 
   useEffect(() => {
-    const wanted = [...new Set([...recent, ...homeTitles(recent)])]
+    const wanted = homeCandidates(recent)
     let ignore = false
     Promise.all(
       wanted.map((title) =>
@@ -52,87 +59,161 @@ function Home({ recent, openArticle }) {
             title,
             description: profile.description || "",
             imageUrl: profile.imageUrl || "",
+            qid: profile.qid || "",
           }))
-          .catch(() => ({ title, description: "", imageUrl: "" }))
+          .catch(() => ({ title, description: "", imageUrl: "", qid: "" }))
       )
-    ).then((next) => {
-      if (!ignore) setPeople(next)
+    ).then((cards) => {
+      return fetchHumanIds(cards.map((card) => card.qid).filter(Boolean)).then((humans) => {
+        if (ignore) return
+        setPeople(cards.map((card) => ({ ...card, isPerson: humans.has(card.qid) })))
+      })
+    }).catch(() => {
+      if (!ignore) {
+        setPeople(wanted.map((title) => ({
+          title,
+          description: "",
+          imageUrl: "",
+          qid: "",
+          isPerson: starters.includes(title),
+        })))
+      }
     })
     return () => {
       ignore = true
     }
   }, [recent])
 
+  useEffect(() => {
+    let ignore = false
+    fetchBornToday()
+      .then((next) => {
+        if (ignore) return
+        setBornToday(next)
+        setBornStatus(next.length ? "ready" : "empty")
+      })
+      .catch(() => {
+        if (!ignore) setBornStatus("error")
+      })
+    fetchEventToday()
+      .then((next) => {
+        if (ignore) return
+        setEventToday(next)
+        setEventStatus(next ? "ready" : "empty")
+      })
+      .catch(() => {
+        if (!ignore) setEventStatus("error")
+      })
+    return () => {
+      ignore = true
+    }
+  }, [])
+
   function pictureFor(title) {
     return people.find((person) => person.title === title)
   }
 
+  const continuePerson = continueTitle ? pictureFor(continueTitle) : null
+  const openTitles = titles.length ? titles : starters
+
   return (
     <main className="home">
-      <div className="article-layout home-layout">
-        <div className="home-panel">
+      <div className="home-panel">
+        <p className="home-kicker">{email ? "Welcome back" : "Wikipedia, then ask"}</p>
+        <h1>LifeAtlas AI</h1>
+        <p className="home-lead">
+          {email ? `Signed in as ${email}.` : "Find a person and ask about their life."}
+        </p>
+        <div className="home-search">
           <SearchBar onSelect={openArticle} recent={recent} />
-          <p className="home-kicker">{email ? "Welcome back" : "Wikipedia, then ask"}</p>
-          <h1>LifeAtlas AI</h1>
-          <p className="home-lead">
-            {email ? `Signed in as ${email}.` : "Find a person and ask about their life."}
-          </p>
-          {continueTitle && (
-            <div className="continue-row">
-              <p className="rail-label">Continue</p>
-              <button type="button" className="continue-title" onClick={() => openArticle(continueTitle)}>
-                {continueTitle.replaceAll("_", " ")}
-              </button>
-            </div>
+        </div>
+
+        <section className="home-today">
+          <p className="rail-label">Happened today</p>
+          <p className="rail-lead">An event from {todayLabel}.</p>
+          {eventStatus === "loading" && (
+            <p className="rail-empty">Loading today’s event…</p>
           )}
-          <p className="rail-label">Open a life</p>
-          <div className="home-people">
-            {titles.map((title) => {
-              const person = pictureFor(title)
-              return (
+          {eventStatus === "error" && (
+            <p className="rail-empty">Today’s event could not be loaded. Try again in a moment.</p>
+          )}
+          {eventStatus === "empty" && (
+            <p className="rail-empty">No event showed up for today.</p>
+          )}
+          {eventStatus === "ready" && eventToday && (
+            <button type="button" className="today-event" onClick={() => openArticle(eventToday.title)}>
+              {eventToday.imageUrl && <img src={eventToday.imageUrl} alt="" />}
+              <span className="today-event-copy">
+                {eventToday.year && <span className="today-event-year">{eventToday.year}</span>}
+                <span className="today-event-text">{eventToday.text}</span>
+                <span className="today-event-title">{eventToday.title}</span>
+              </span>
+            </button>
+          )}
+
+          <p className="rail-label home-today-follow">Born today</p>
+          <p className="rail-lead">Famous people born on {todayLabel}.</p>
+          {bornStatus === "loading" && (
+            <p className="rail-empty">Loading today’s birthdays…</p>
+          )}
+          {bornStatus === "error" && (
+            <p className="rail-empty">Today’s birthdays could not be loaded. Try again in a moment.</p>
+          )}
+          {bornStatus === "empty" && (
+            <p className="rail-empty">No birthday profiles showed up for today.</p>
+          )}
+          {bornStatus === "ready" && (
+            <div className="home-born">
+              {bornToday.map((person) => (
                 <button
                   type="button"
-                  className="home-card"
-                  key={title}
-                  onClick={() => openArticle(title)}
+                  className="home-born-card"
+                  key={person.title}
+                  onClick={() => openArticle(person.title)}
                 >
-                  <span className="home-card-photo">
-                    {person?.imageUrl && <img src={person.imageUrl} alt="" />}
-                  </span>
-                  <span className="home-card-caption">
-                    <span className="home-card-name">{title.replaceAll("_", " ")}</span>
-                    <span className="home-card-desc">{person?.description || " "}</span>
-                  </span>
+                  {person.imageUrl && <img src={person.imageUrl} alt="" />}
+                  <span className="home-born-name">{person.title}</span>
                 </button>
-              )
-            })}
-          </div>
-        </div>
-        <aside className="article-rail home-rail">
-          <section className="rail-card">
-            <p className="rail-label">Recent searches</p>
-            {recent.length === 0 ? (
-              <p className="rail-empty">People you open will show up here.</p>
-            ) : (
-              <ul className="rail-list">
-                {recent.map((title) => {
-                  const person = pictureFor(title)
-                  return (
-                    <li key={title}>
-                      <button type="button" className="rail-person" onClick={() => openArticle(title)}>
-                        {person?.imageUrl && <img src={person.imageUrl} alt="" />}
-                        <span className="rail-person-copy">
-                          <span className="rail-person-title">{title.replaceAll("_", " ")}</span>
-                          <span className="rail-person-desc">{person?.description || "Wikipedia article"}</span>
-                        </span>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
+              ))}
+            </div>
+          )}
+        </section>
+
+        {continueTitle && (
+          <section className="continue-row">
+            <p className="rail-label">Continue</p>
+            <button type="button" className="continue-card" onClick={() => openArticle(continueTitle)}>
+              {continuePerson?.imageUrl && <img src={continuePerson.imageUrl} alt="" />}
+              <span className="continue-card-copy">
+                <span className="continue-card-name">{continueTitle.replaceAll("_", " ")}</span>
+                <span className="continue-card-desc">{continuePerson?.description || "Open this life again"}</span>
+              </span>
+            </button>
           </section>
-        </aside>
+        )}
+
+        <p className="rail-label">Open a life</p>
+        <div className="home-people">
+          {openTitles.map((title) => {
+            const person = pictureFor(title)
+            return (
+              <button
+                type="button"
+                className="home-card"
+                key={title}
+                onClick={() => openArticle(title)}
+              >
+                <span className="home-card-photo">
+                  {person?.imageUrl && <img src={person.imageUrl} alt="" />}
+                </span>
+                <span className="home-card-caption">
+                  <span className="home-card-name">{title.replaceAll("_", " ")}</span>
+                  <span className="home-card-desc">{person?.description || " "}</span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
       </div>
     </main>
   )
@@ -140,6 +221,7 @@ function Home({ recent, openArticle }) {
 
 function App() {
   const navigate = useNavigate()
+  const location = useLocation()
   const match = useMatch("/article/:title")
   const selectedTitle = match ? decodeURIComponent(match.params.title) : ""
 
@@ -342,6 +424,7 @@ function App() {
         )}
       </nav>
 
+      <div className="page-stage" key={location.pathname}>
       <Routes>
         <Route path='/' element={<Home recent={recent} openArticle={openArticle} />} />
 
@@ -408,6 +491,7 @@ function App() {
         <Route path="/saved" element={<Navigate to="/account" replace />} />
         <Route path="/about" element={<About />} /> 
       </Routes>
+      </div>
       </div>
       <Footer />
     </div>

@@ -3,10 +3,10 @@ import PersonNotes from "./PersonNotes"
 function ArticleNotes({ personId, signedIn, onSave, onNeedSignIn }) {
     return (
         <section className="article-notes">
-            <p className="saved-kicker">Your notes</p>
+            <p className="saved-kicker">Notes</p>
             {!signedIn && (
                 <div className="article-notes-empty">
-                    <p>Sign in and save this person to keep notes on this page.</p>
+                    <p>Sign in and save this person to keep notes with the article.</p>
                     <button type="button" className="account-primary" onClick={onNeedSignIn}>
                         Sign in
                     </button>
@@ -20,7 +20,7 @@ function ArticleNotes({ personId, signedIn, onSave, onNeedSignIn }) {
                     </button>
                 </div>
             )}
-            {signedIn && personId && <PersonNotes personId={personId} />}
+            {signedIn && personId && <PersonNotes personId={personId} heading="" />}
         </section>
     )
 }

@@ -14,6 +14,15 @@ function pagesFrom(data) {
     return pages
 }
 
+const SEARCH_HINTS = [
+    "Ada Lovelace",
+    "Marie Curie",
+    "Try Frida Kahlo",
+    "Nelson Mandela",
+    "Albert Einstein",
+    "Leonardo da Vinci",
+]
+
 function SearchBar({ onSelect, listId = "search-suggestions", recent = [] }) {
     const [query, setQuery] = useState("")
     const [results, setResults] = useState([])
@@ -23,6 +32,9 @@ function SearchBar({ onSelect, listId = "search-suggestions", recent = [] }) {
     const [submitting, setSubmitting] = useState(false)
     const [focused, setFocused] = useState(false)
     const [recentPeople, setRecentPeople] = useState([])
+    const [hintIndex, setHintIndex] = useState(0)
+    const [hintText, setHintText] = useState("")
+    const hintIndexRef = useRef(0)
     const submitSeq = useRef(0)
 
     const trimmed = query.trim()
@@ -33,6 +45,81 @@ function SearchBar({ onSelect, listId = "search-suggestions", recent = [] }) {
     })
     const recentKey = recentTitles.join("|")
     const showRecent = focused && !trimmed && recentTitles.length > 0
+
+    useEffect(() => {
+        if (query || focused) return
+
+        let cancelled = false
+        let timer = 0
+        let index = hintIndexRef.current
+        let typed = 0
+        let phase = "type"
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+        function schedule(next, delay) {
+            timer = window.setTimeout(next, delay)
+        }
+
+        function showNext() {
+            if (cancelled) return
+            index = (index + 1) % SEARCH_HINTS.length
+            typed = 0
+            phase = "type"
+            hintIndexRef.current = index
+            setHintIndex(index)
+            setHintText("")
+            schedule(step, 280)
+        }
+
+        function step() {
+            if (cancelled) return
+            const full = SEARCH_HINTS[index]
+
+            if (reduceMotion) {
+                setHintText(full)
+                schedule(showNext, 5000)
+                return
+            }
+
+            if (phase === "type") {
+                typed += 1
+                setHintText(full.slice(0, typed))
+                if (typed >= full.length) {
+                    phase = "hold"
+                    const typedFor = full.length * 58
+                    const deletedFor = full.length * 32
+                    schedule(step, Math.max(900, 5000 - typedFor - deletedFor - 280))
+                    return
+                }
+                schedule(step, 58)
+                return
+            }
+
+            if (phase === "hold") {
+                phase = "delete"
+                schedule(step, 32)
+                return
+            }
+
+            typed -= 1
+            setHintText(full.slice(0, Math.max(0, typed)))
+            if (typed <= 0) {
+                showNext()
+                return
+            }
+            schedule(step, 32)
+        }
+
+        schedule(() => {
+            setHintText("")
+            step()
+        }, 180)
+
+        return () => {
+            cancelled = true
+            window.clearTimeout(timer)
+        }
+    }, [query, focused])
 
     useEffect(() => {
         if (!active) return
@@ -185,18 +272,27 @@ function SearchBar({ onSelect, listId = "search-suggestions", recent = [] }) {
                             <path d="M16.2 16.2 21 21" />
                         </svg>
                     </span>
-                    <input
-                        className="prompt"
-                        type="text"
-                        placeholder="Search a person"
-                        value={query}
-                        onChange={(event) => setQuery(event.target.value)}
-                        onMouseDown={() => setFocused(true)}
-                        onFocus={() => setFocused(true)}
-                        onBlur={handleBlur}
-                        aria-autocomplete="list"
-                        aria-controls={listId}
-                    />
+                    <span className="prompt-wrap">
+                        {!query && (
+                            <span className="search-hint" aria-hidden="true">
+                                {focused ? SEARCH_HINTS[hintIndex] : hintText}
+                                {!focused && <span className="search-caret" />}
+                            </span>
+                        )}
+                        <input
+                            className="prompt"
+                            type="text"
+                            placeholder=""
+                            value={query}
+                            onChange={(event) => setQuery(event.target.value)}
+                            onMouseDown={() => setFocused(true)}
+                            onFocus={() => setFocused(true)}
+                            onBlur={handleBlur}
+                            aria-label="Search"
+                            aria-autocomplete="list"
+                            aria-controls={listId}
+                        />
+                    </span>
                     <button type="submit" className="search-button" disabled={!trimmed || submitting}>
                         {submitting ? "Searching" : "Search"}
                     </button>

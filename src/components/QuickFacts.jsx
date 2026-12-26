@@ -25,17 +25,12 @@ function QuickFacts({ born, died, occupations, nationalities, birthPlace, factsR
 
     if (facts.length === 0) return null
 
-    const pairDates = Boolean(born && died)
-
     return (
         <section className="rail-card facts-card">
             <p className="rail-label">Quick facts</p>
             <dl className="quick-facts">
                 {facts.map((fact) => (
-                    <div
-                        className={pairDates && (fact.label === "Born" || fact.label === "Died") ? "quick-fact" : "quick-fact is-wide"}
-                        key={fact.label}
-                    >
+                    <div className="quick-fact" key={fact.label}>
                         <dt>{fact.label}</dt>
                         <dd>{fact.value}</dd>
                     </div>

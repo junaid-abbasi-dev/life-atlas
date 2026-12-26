@@ -1,10 +1,50 @@
 import AskBox from "./AskBox";
+import ArticleNotes from "./ArticleNotes";
 import { fetchSectionText } from "../api/wikipedia";
 import { useState } from "react";
 
-function ProfileHeader({ title, description, summary, imageUrl, fullText, born, died, occupations, nationalities, birthPlace, sections }) {
-    const [openId, setOpenId] = useState("")
-    const [sectionText, setSectionText] = useState([])
+function ProfileHeader({
+    title,
+    description,
+    summary,
+    imageUrl,
+    fullText,
+    born,
+    died,
+    occupations,
+    nationalities,
+    birthPlace,
+    sections,
+    personId,
+    signedIn,
+    onSave,
+    onNeedSignIn,
+}) {
+    const [openSections, setOpenSections] = useState({})
+
+    function toggleSection(section) {
+        if (openSections[section.id]) {
+            setOpenSections((current) => {
+                const next = { ...current }
+                delete next[section.id]
+                return next
+            })
+            return
+        }
+        setOpenSections((current) => ({
+            ...current,
+            [section.id]: { loading: true, text: [] },
+        }))
+        fetchSectionText(title, section.id).then((text) => {
+            setOpenSections((current) => {
+                if (!current[section.id]) return current
+                return {
+                    ...current,
+                    [section.id]: { loading: false, text },
+                }
+            })
+        })
+    }
 
     return (
         <>
@@ -34,50 +74,52 @@ function ProfileHeader({ title, description, summary, imageUrl, fullText, born, 
             )}
             </div>
             <div className="article-body">
-            {sections.map((section) => (
+            <ArticleNotes
+                personId={personId}
+                signedIn={signedIn}
+                onSave={onSave}
+                onNeedSignIn={onNeedSignIn}
+            />
+            {sections.map((section) => {
+                const opened = openSections[section.id]
+                return (
                 <div key={section.id}>
                     <button
-                        className={openId === section.id ? "section-button is-open" : "section-button"}
+                        className={opened ? "section-button is-open" : "section-button"}
                         type="button"
                         onMouseMove={(event) => {
                             const rect = event.currentTarget.getBoundingClientRect()
                             event.currentTarget.style.setProperty("--x", `${event.clientX - rect.left}px`)
                             event.currentTarget.style.setProperty("--y", `${event.clientY - rect.top}px`)
                         }}
-                        onClick={() => {
-                            if (openId === section.id) {
-                                setOpenId("")
-                                setSectionText([])
-                                return
-                            }
-                            fetchSectionText(title, section.id).then((text) => {
-                            setOpenId(section.id)
-                            setSectionText(text)
-                            })
-                        }}
+                        onClick={() => toggleSection(section)}
                         >
                         <span className="section-label">{section.title}</span>
                         <span className="section-icon" aria-hidden="true">
-                            {openId === section.id ? "−" : "+"}
+                            {opened ? "−" : "+"}
                         </span>
                     </button>
-                    {openId === section.id && (
+                    {opened && (
                         <div className="reading">
-                            {sectionText.length === 0 ? (
+                            {opened.loading ? (
+                                <div className="article-loading" role="status" aria-label={`Loading ${section.title}`} />
+                            ) : opened.text.length === 0 ? (
                                 <p className="history">No text available for this section.</p>
                             ) : (
-                                sectionText.map((paragraph, index) => (
+                                opened.text.map((paragraph, index) => (
                                     <p className="history" key={index}>{paragraph}</p>
                                 ))
                             )}
                         </div>
                     )}
                 </div>
-            ))}
+                )
+            })}
             <AskBox 
             key={title} 
             article={fullText}
             title={title}
+            personId={personId}
             born={born}
             died={died}
             occupations={occupations}

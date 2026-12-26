@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { contextForQuestion } from "../articleExcerpt.js";
+import { loadChat, saveChat } from "../chatStore.js";
+import { authHeaders } from "../session.js";
 
 const apiUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:5555"
 const QUESTION_LIMIT = 1000
@@ -20,7 +22,7 @@ function errorText(error) {
     return "Something went wrong. Try again."
 }
 
-function AskBox({ article, title = "", born = "", died = "", occupations = [], nationalities = [], birthPlace = "" }) {
+function AskBox({ article, title = "", personId = null, born = "", died = "", occupations = [], nationalities = [], birthPlace = "" }) {
     const personName = title.replaceAll("_", " ")
     const [open, setOpen] = useState(false)
     const [question, setQuestion] = useState("");
@@ -32,6 +34,13 @@ function AskBox({ article, title = "", born = "", died = "", occupations = [], n
     const abortRef = useRef(null)
     const windowRef = useRef(null)
     const inputRef = useRef(null)
+    const messagesRef = useRef([])
+
+    const starters = [
+        `What is ${personName} known for?`,
+        `When was ${personName} born?`,
+        `What work is ${personName} remembered for?`,
+    ]
 
     useEffect(() => {
         const node = windowRef.current
@@ -41,6 +50,18 @@ function AskBox({ article, title = "", born = "", died = "", occupations = [], n
     useEffect(() => {
         if (open && inputRef.current) inputRef.current.focus()
     }, [open])
+
+    useEffect(() => {
+        let ignore = false
+        loadChat({ title, personId, headers: authHeaders() }).then((rows) => {
+            if (ignore) return
+            messagesRef.current = rows
+            setMessages(rows)
+        })
+        return () => {
+            ignore = true
+        }
+    }, [title, personId])
 
     useEffect(() => {
         if (!open) return
@@ -78,6 +99,12 @@ function AskBox({ article, title = "", born = "", died = "", occupations = [], n
             abortRef.current?.abort()
         }
     }, [])
+
+    function remember(next) {
+        messagesRef.current = next
+        setMessages(next)
+        saveChat({ title, personId, headers: authHeaders(), messages: next })
+    }
 
     function closeChat() {
         requestId.current += 1
@@ -137,14 +164,18 @@ function AskBox({ article, title = "", born = "", died = "", occupations = [], n
                         : "No answer came back. Try again."
                     throw new Error(message)
                 }
-                return data.answer.trim()
+                return {
+                    text: data.answer.trim(),
+                    source: typeof data.source === "string" ? data.source.trim() : "",
+                    quote: typeof data.quote === "string" ? data.quote.trim() : "",
+                }
             })
             .then((answer) => {
                 if (requestId.current !== id) return
                 setLoading(false)
-                setMessages((current) => [
-                    ...current,
-                    { from: "atlas", text: answer },
+                remember([
+                    ...messagesRef.current,
+                    { from: "atlas", text: answer.text, source: answer.source, quote: answer.quote },
                 ])
             })
             .catch((err) => {
@@ -155,24 +186,28 @@ function AskBox({ article, title = "", born = "", died = "", occupations = [], n
             .finally(() => clearTimeout(timer))
     }
 
-    function handleSubmit(event) {
-        event.preventDefault()
-        const asked = plainQuestion(question)
+    function ask(rawQuestion) {
+        const asked = plainQuestion(rawQuestion)
         if (loading) return
         if (!asked) {
-            if (question.trim()) setError("Type a question in plain text.")
+            if (String(rawQuestion || "").trim()) setError("Type a question in plain text.")
             return
         }
-        if (question.trim().length > QUESTION_LIMIT) {
+        if (String(rawQuestion || "").trim().length > QUESTION_LIMIT) {
             setError(`Questions are limited to ${QUESTION_LIMIT.toLocaleString()} characters.`)
             return
         }
-        setMessages((current) => [
-            ...current,
+        remember([
+            ...messagesRef.current,
             { from: "you", text: asked },
         ])
         setQuestion("")
         runAsk(asked)
+    }
+
+    function handleSubmit(event) {
+        event.preventDefault()
+        ask(question)
     }
 
     function retry() {
@@ -197,7 +232,22 @@ function AskBox({ article, title = "", born = "", died = "", occupations = [], n
                 </div>
                 <div className="answer-window" ref={windowRef}>
                     {messages.length === 0 && !loading && !error && (
-                        <p className="chat-empty">Ask a question about this person's life.</p>
+                        <div className="chat-empty">
+                            <p>Ask a question about this person's life.</p>
+                            <div className="chat-starters">
+                                {starters.map((starter) => (
+                                    <button
+                                        type="button"
+                                        className="chat-starter"
+                                        key={starter}
+                                        disabled={!articleReady}
+                                        onClick={() => ask(starter)}
+                                    >
+                                        {starter}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
                     )}
                     {messages.map((message, index) => (
                     <div
@@ -206,6 +256,12 @@ function AskBox({ article, title = "", born = "", died = "", occupations = [], n
                     >
                         {message.from === "atlas" && <span className="chat-name">LifeAtlas</span>}
                         <p className="chat-text">{message.text}</p>
+                        {message.from === "atlas" && message.source && (
+                            <p className="chat-source">From {message.source}</p>
+                        )}
+                        {message.from === "atlas" && message.quote && (
+                            <blockquote className="chat-quote">{message.quote}</blockquote>
+                        )}
                     </div>
                     ))}
                     {loading && (

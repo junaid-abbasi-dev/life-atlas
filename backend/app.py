@@ -57,6 +57,14 @@ class Note(db.Model):
     body = db.Column(db.String, nullable=False)
     person_id = db.Column(db.Integer, db.ForeignKey("person.id"), nullable=False)
 
+class ChatMessage(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    person_id = db.Column(db.Integer, db.ForeignKey("person.id"), nullable=False)
+    role = db.Column(db.String, nullable=False)
+    body = db.Column(db.String, nullable=False)
+    source = db.Column(db.String)
+    quote = db.Column(db.String)
+
 class User(db.Model):
     __tablename__ = "users"
     id = db.Column(db.Integer, primary_key=True)
@@ -77,7 +85,46 @@ def person_json(person):
         "id": person.id,
         "title": person.title,
         "image_url": person.image_url or "",
+        "note_count": Note.query.filter_by(person_id=person.id).count(),
     }
+
+def normalize_title(title):
+    return (title or "").replace("_", " ").strip().lower()
+
+def find_saved_person(user, title):
+    wanted = normalize_title(title)
+    if not wanted:
+        return None
+    for person in Person.query.filter_by(user_id=user.id).all():
+        if normalize_title(person.title) == wanted:
+            return person
+    return None
+
+def chat_json(message):
+    return {
+        "id": message.id,
+        "from": message.role,
+        "text": message.body,
+        "source": message.source or "",
+        "quote": message.quote or "",
+    }
+
+def parse_ask_answer(raw):
+    text = (raw or "").strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*", "", text)
+        text = re.sub(r"\s*```$", "", text).strip()
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        data = None
+    if isinstance(data, dict) and isinstance(data.get("answer"), str) and data["answer"].strip():
+        return {
+            "answer": data["answer"].strip(),
+            "source": str(data.get("source") or "").strip()[:80],
+            "quote": str(data.get("quote") or "").strip()[:280],
+        }
+    return {"answer": text, "source": "", "quote": ""}
 
 def user_json(user):
     return {"id": user.id, "email": user.email, "username": user.username}
@@ -266,9 +313,16 @@ def add_person():
     if user is None:
         return jsonify({"error": "Sign in required"}), 401
     data = request.get_json() or {}
-    if not data.get("title"):
+    title = (data.get("title") or "").strip()
+    if not title:
         return jsonify({"error": "Title is required"}), 400
-    person = Person(title=data["title"], image_url=data.get("image_url") or None, user_id=user.id)
+    existing = find_saved_person(user, title)
+    if existing:
+        if data.get("image_url") and not existing.image_url:
+            existing.image_url = data.get("image_url")
+            db.session.commit()
+        return jsonify(person_json(existing)), 200
+    person = Person(title=title, image_url=data.get("image_url") or None, user_id=user.id)
     db.session.add(person)
     db.session.commit()
     return jsonify(person_json(person)), 201
@@ -299,6 +353,7 @@ def delete_person(person_id):
         return jsonify({"error": "Person not found"}), 404
 
     Note.query.filter_by(person_id=person.id).delete()
+    ChatMessage.query.filter_by(person_id=person.id).delete()
 
     db.session.delete(person)
     db.session.commit()
@@ -358,6 +413,50 @@ def delete_note(note_id):
     db.session.commit()
     return jsonify({"deleted": note_id})
 
+@app.get("/people/<int:person_id>/chat")
+def get_chat(person_id):
+    user = current_user()
+    if user is None:
+        return jsonify({"error": "Sign in required"}), 401
+    person = owned_person(user, person_id)
+    if person is None:
+        return jsonify({"error": "Person not found"}), 404
+    rows = ChatMessage.query.filter_by(person_id=person.id).order_by(ChatMessage.id).all()
+    return jsonify([chat_json(row) for row in rows])
+
+@app.put("/people/<int:person_id>/chat")
+def save_chat(person_id):
+    user = current_user()
+    if user is None:
+        return jsonify({"error": "Sign in required"}), 401
+    person = owned_person(user, person_id)
+    if person is None:
+        return jsonify({"error": "Person not found"}), 404
+    data = request.get_json() or {}
+    messages = data.get("messages")
+    if not isinstance(messages, list):
+        return jsonify({"error": "Messages are required"}), 400
+    ChatMessage.query.filter_by(person_id=person.id).delete()
+    saved = []
+    for item in messages[:40]:
+        if not isinstance(item, dict):
+            continue
+        role = item.get("from")
+        body = (item.get("text") or "").strip()
+        if role not in ("you", "atlas") or not body:
+            continue
+        row = ChatMessage(
+            person_id=person.id,
+            role=role,
+            body=body[:2000],
+            source=(item.get("source") or "")[:80],
+            quote=(item.get("quote") or "")[:280],
+        )
+        db.session.add(row)
+        saved.append(row)
+    db.session.commit()
+    return jsonify([chat_json(row) for row in saved])
+
 MAX_QUESTION_CHARS = 1000
 MAX_TITLE_CHARS = 200
 # A full Wikipedia extract makes the Gemini call hang. Keep a short passage.
@@ -401,7 +500,10 @@ def ask():
                     "If you go beyond the article, say so in one short sentence. "
                     "Stay on this person. Do not invent dates, quotes, or private details. "
                     "If you are not sure, say you are not sure. "
-                    "Keep the answer to two or three short sentences."
+                    "Keep the answer to two or three short sentences. "
+                    "Reply with JSON only, using this shape: "
+                    '{"answer":"two or three short sentences","source":"Summary or the section name","quote":"one short sentence copied from the article"}. '
+                    "If the article does not support a quote, use an empty quote."
                 )
             }]
         },
@@ -410,7 +512,7 @@ def ask():
             "parts": [{"text": f"Person: {person}\n\n{article}\n\nQuestion: {question}"}],
         }],
         "generationConfig": {
-            "maxOutputTokens": 220,
+            "maxOutputTokens": 360,
             "temperature": 0.4,
         },
     }
@@ -429,15 +531,16 @@ def ask():
         answer = "".join(
             part["text"] for part in parts if part.get("text") and not part.get("thought")
         ).strip()
+        parsed = parse_ask_answer(answer)
     except error.HTTPError:
         return jsonify({"error": "The answer service could not answer that. Try again."}), 502
     except (error.URLError, TimeoutError, OSError):
         return jsonify({"error": "The answer service took too long. Try again."}), 504
     except (KeyError, IndexError, TypeError, json.JSONDecodeError):
         return jsonify({"error": "The answer service sent an unexpected response. Try again."}), 502
-    if not answer:
+    if not parsed["answer"]:
         return jsonify({"error": "No answer came back. Try again."}), 502
-    return jsonify({"answer": answer})
+    return jsonify(parsed)
 
 @app.get("/health")
 def health():
@@ -533,6 +636,7 @@ def delete_account():
     people = Person.query.filter_by(user_id=user.id).all()
     for person in people:
         Note.query.filter_by(person_id=person.id).delete()
+        ChatMessage.query.filter_by(person_id=person.id).delete()
         db.session.delete(person)
     ResetToken.query.filter_by(user_id=user.id).delete()
     db.session.delete(user)

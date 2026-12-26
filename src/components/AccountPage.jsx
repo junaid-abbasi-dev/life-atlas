@@ -6,7 +6,7 @@ function AccountPage({ onSession }) {
     const signedIn = Boolean(session.token)
 
     return (
-        <main className="saved-page">
+        <main className="saved-page account-page">
             <header className="saved-header">
                 <p className="saved-kicker">Account</p>
                 <h1>{signedIn ? "Your account" : "Welcome"}</h1>

@@ -24,6 +24,11 @@ const apiUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:5555"
 
 const emptyFacts = { born: "", died: "", occupations: [], nationalities: [], birthPlace: "" }
 
+function sameTitle(left, right) {
+  return String(left || "").replaceAll("_", " ").trim().toLowerCase()
+    === String(right || "").replaceAll("_", " ").trim().toLowerCase()
+}
+
 function readRecent() {
   return JSON.parse(localStorage.getItem("lifeatlas.recent") || "[]")
 }
@@ -241,6 +246,7 @@ function App() {
   const [readyTitle, setReadyTitle] = useState("")
   const [recent, setRecent] = useState(readRecent)
   const [savedTitle, setSavedTitle] = useState("")
+  const [savedPersonId, setSavedPersonId] = useState(null)
   const [saveError, setSaveError] = useState("")
   const [navOpen, setNavOpen] = useState(false)
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme === "dark" ? "dark" : "light")
@@ -336,9 +342,11 @@ function App() {
       method: "POST",
       headers: authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ title, image_url: imageUrl }),
-    }).then((response) => {
+    }).then(async (response) => {
+      const data = await response.json().catch(() => ({}))
       if (response.ok) {
         setSavedTitle(title)
+        setSavedPersonId(data.id || null)
         return
       }
       if (response.status === 401) {
@@ -369,19 +377,40 @@ function App() {
   }
 
   useEffect(() => {
-    if (!readSession().token) return
     let ignore = false
+    if (!readSession().token) {
+      Promise.resolve().then(() => {
+        if (ignore) return
+        setSavedTitle("")
+        setSavedPersonId(null)
+      })
+      return () => {
+        ignore = true
+      }
+    }
     fetch(`${apiUrl}/people`, { headers: authHeaders() })
       .then((response) => {
-        if (ignore || response.status !== 401) return
-        clearSession()
-        setAccountTick((tick) => tick + 1)
+        if (ignore) return []
+        if (response.status === 401) {
+          clearSession()
+          setAccountTick((tick) => tick + 1)
+          setSavedTitle("")
+          setSavedPersonId(null)
+          return []
+        }
+        return response.ok ? response.json() : []
+      })
+      .then((rows) => {
+        if (ignore || !selectedTitle) return
+        const match = (Array.isArray(rows) ? rows : []).find((person) => sameTitle(person.title, selectedTitle))
+        setSavedTitle(match ? selectedTitle : "")
+        setSavedPersonId(match ? match.id : null)
       })
       .catch(() => {})
     return () => {
       ignore = true
     }
-  }, [accountTick])
+  }, [accountTick, selectedTitle])
 
   // Direct loads / refresh of /article/... still get remembered.
   useEffect(() => {
@@ -538,6 +567,10 @@ function App() {
                   nationalities={facts.nationalities}
                   birthPlace={facts.birthPlace}
                   sections={sections}
+                  personId={savedPersonId}
+                  signedIn={signedIn}
+                  onSave={savePerson}
+                  onNeedSignIn={askToSignIn}
                 />
               )}
             </div>

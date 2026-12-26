@@ -42,7 +42,7 @@ function ResetPassword() {
     }
 
     return (
-        <main className="saved-page">
+        <main className="saved-page account-page">
             <header className="saved-header">
                 <p className="saved-kicker">Account</p>
                 <h1>Reset password</h1>

@@ -3,7 +3,7 @@ import { authHeaders } from "../session"
 
 const apiUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:5555"
 
-function PersonNotes({ personId, onCount }) {
+function PersonNotes({ personId, onCount, heading = "Notes" }) {
     const [notes, setNotes] = useState([])
     const [editingId, setEditingId] = useState(null)
     const onCountRef = useRef(onCount)
@@ -75,7 +75,7 @@ function PersonNotes({ personId, onCount }) {
 
     return (
         <section className="saved-notes">
-            <h2>Notes</h2>
+            {heading && <h2>{heading}</h2>}
             {notes.length === 0 ? (
                 <p className="saved-notes-empty">No notes yet.</p>
             ) : (

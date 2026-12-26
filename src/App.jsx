@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom'
 import './App.css'
 import SearchBar from './components/SearchBar'
 import ProfileHeader from './components/ProfileHeader'
-import QuickFacts from './components/QuickFacts'
 import PageViewsChart from './components/PageViewsChart'
 import { fetchSummary, fetchArticle, fetchSection, fetchBornToday, fetchEventToday } from './api/wikipedia.js'
 import fetchFacts, { fetchHumanIds } from './api/wikidata.js'
@@ -129,20 +128,66 @@ function Home({ recent, openArticle }) {
   return (
     <main className="home">
       <div className="home-panel">
-        <p className="home-kicker">{displayName ? "Welcome back" : "Wikipedia, then ask"}</p>
-        <h1>LifeAtlas AI</h1>
-        <p className="home-lead">
-          {displayName ? `Signed in as ${displayName}.` : "Find a person and ask about their life."}
-        </p>
-        <div className="home-search">
-          <SearchBar onSelect={openArticle} recent={recent} />
-        </div>
+        <header className="home-hero">
+          <p className="home-kicker">{displayName ? `Welcome back, ${displayName}` : "LifeAtlas"}</p>
+          <h1>Find a person and ask about their life.</h1>
+          <p className="home-lead">
+            Search Wikipedia, read the article, and ask questions while you study.
+          </p>
+          <div className="home-search">
+            <SearchBar onSelect={openArticle} recent={recent} />
+          </div>
+        </header>
+
+        {continueTitle && (
+          <section className="continue-row">
+            <div className="home-section-head">
+              <p className="rail-label">Continue</p>
+            </div>
+            <button type="button" className="continue-card" onClick={() => openArticle(continueTitle)}>
+              {continuePerson?.imageUrl && <img src={continuePerson.imageUrl} alt="" />}
+              <span className="continue-card-copy">
+                <span className="continue-card-name">{continueTitle.replaceAll("_", " ")}</span>
+                <span className="continue-card-desc">{continuePerson?.description || "Open this life again"}</span>
+              </span>
+            </button>
+          </section>
+        )}
+
+        <section className="home-open">
+          <div className="home-section-head">
+            <p className="rail-label">Open a life</p>
+          </div>
+          <div className="home-people">
+            {openTitles.map((title) => {
+              const person = pictureFor(title)
+              return (
+                <button
+                  type="button"
+                  className="home-card"
+                  key={title}
+                  onClick={() => openArticle(title)}
+                >
+                  <span className="home-card-photo">
+                    {person?.imageUrl && <img src={person.imageUrl} alt="" />}
+                  </span>
+                  <span className="home-card-caption">
+                    <span className="home-card-name">{title.replaceAll("_", " ")}</span>
+                    <span className="home-card-desc">{person?.description || " "}</span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </section>
 
         <section className="home-today">
-          <p className="rail-label">Happened today</p>
-          <p className="rail-lead">An event from {todayLabel}.</p>
+          <div className="home-section-head">
+            <p className="rail-label">Happened today</p>
+            <p className="home-section-meta">{todayLabel}</p>
+          </div>
           {eventStatus === "loading" && (
-            <p className="rail-empty">Loading today’s event…</p>
+            <div className="home-event-skeleton" role="status" aria-label="Loading today’s event" />
           )}
           {eventStatus === "error" && (
             <p className="rail-empty">Today’s event could not be loaded. Try again in a moment.</p>
@@ -161,10 +206,16 @@ function Home({ recent, openArticle }) {
             </button>
           )}
 
-          <p className="rail-label home-today-follow">Born today</p>
-          <p className="rail-lead">Famous people born on {todayLabel}.</p>
+          <div className="home-section-head home-today-follow">
+            <p className="rail-label">Born today</p>
+            <p className="home-section-meta">{todayLabel}</p>
+          </div>
           {bornStatus === "loading" && (
-            <p className="rail-empty">Loading today’s birthdays…</p>
+            <div className="home-born" role="status" aria-label="Loading today’s birthdays">
+              {Array.from({ length: 6 }, (_, index) => (
+                <span className="home-born-skeleton" key={index} />
+              ))}
+            </div>
           )}
           {bornStatus === "error" && (
             <p className="rail-empty">Today’s birthdays could not be loaded. Try again in a moment.</p>
@@ -188,42 +239,6 @@ function Home({ recent, openArticle }) {
             </div>
           )}
         </section>
-
-        {continueTitle && (
-          <section className="continue-row">
-            <p className="rail-label">Continue</p>
-            <button type="button" className="continue-card" onClick={() => openArticle(continueTitle)}>
-              {continuePerson?.imageUrl && <img src={continuePerson.imageUrl} alt="" />}
-              <span className="continue-card-copy">
-                <span className="continue-card-name">{continueTitle.replaceAll("_", " ")}</span>
-                <span className="continue-card-desc">{continuePerson?.description || "Open this life again"}</span>
-              </span>
-            </button>
-          </section>
-        )}
-
-        <p className="rail-label">Open a life</p>
-        <div className="home-people">
-          {openTitles.map((title) => {
-            const person = pictureFor(title)
-            return (
-              <button
-                type="button"
-                className="home-card"
-                key={title}
-                onClick={() => openArticle(title)}
-              >
-                <span className="home-card-photo">
-                  {person?.imageUrl && <img src={person.imageUrl} alt="" />}
-                </span>
-                <span className="home-card-caption">
-                  <span className="home-card-name">{title.replaceAll("_", " ")}</span>
-                  <span className="home-card-desc">{person?.description || " "}</span>
-                </span>
-              </button>
-            )
-          })}
-        </div>
       </div>
     </main>
   )
@@ -331,9 +346,13 @@ function App() {
   }
 
   function savePerson() {
-    if (!selectedTitle || savedTitle === selectedTitle) return
+    if (!selectedTitle) return
     if (!readSession().token) {
       askToSignIn()
+      return
+    }
+    if (savedTitle === selectedTitle) {
+      unsavePerson()
       return
     }
     const title = selectedTitle
@@ -358,6 +377,31 @@ function App() {
       setSaveError("This person could not be saved. Try again.")
     }).catch(() => {
       setSaveError("This person could not be saved. Try again.")
+    })
+  }
+
+  function unsavePerson() {
+    if (!savedPersonId) return
+    const id = savedPersonId
+    setSaveError("")
+    fetch(`${apiUrl}/people/${id}`, {
+      method: "DELETE",
+      headers: authHeaders(),
+    }).then((response) => {
+      if (response.ok || response.status === 404) {
+        setSavedTitle("")
+        setSavedPersonId(null)
+        return
+      }
+      if (response.status === 401) {
+        clearSession()
+        setAccountTick((tick) => tick + 1)
+        askToSignIn()
+        return
+      }
+      setSaveError("This person could not be removed. Try again.")
+    }).catch(() => {
+      setSaveError("This person could not be removed. Try again.")
     })
   }
 
@@ -533,21 +577,11 @@ function App() {
         <main className='article'>
           <div className="article-layout">
             <div className="article-main">
-              <div className="article-top">
-                {saveError && <p className="save-error" role="alert">{saveError}</p>}
-                <button
-                  type="button"
-                  className={savedTitle === selectedTitle ? "save-article is-saved" : "save-article"}
-                  onClick={savePerson}
-                  disabled={!selectedTitle || savedTitle === selectedTitle}
-                  aria-label={savedTitle === selectedTitle ? "Saved" : "Save"}
-                  aria-pressed={savedTitle === selectedTitle}
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M7 4.75h10A1.25 1.25 0 0 1 18.25 6v13.1L12 15.4 5.75 19.1V6A1.25 1.25 0 0 1 7 4.75z" />
-                  </svg>
-                </button>
-              </div>
+              {saveError && (
+                <div className="article-top">
+                  <p className="save-error" role="alert">{saveError}</p>
+                </div>
+              )}
               <div className="article-search">
                 <SearchBar onSelect={openArticle} recent={recent} />
               </div>
@@ -566,27 +600,23 @@ function App() {
                   occupations={facts.occupations}
                   nationalities={facts.nationalities}
                   birthPlace={facts.birthPlace}
+                  factsReady={factsReady}
                   sections={sections}
                   personId={savedPersonId}
                   signedIn={signedIn}
+                  saved={savedTitle === selectedTitle}
                   onSave={savePerson}
                   onNeedSignIn={askToSignIn}
                 />
               )}
+              {!loading && (
+                <aside className="article-rail">
+                  <section className="rail-card">
+                    <PageViewsChart points={pageviews} />
+                  </section>
+                </aside>
+              )}
             </div>
-            <aside className="article-rail">
-              <QuickFacts
-                born={facts.born}
-                died={facts.died}
-                occupations={facts.occupations}
-                nationalities={facts.nationalities}
-                birthPlace={facts.birthPlace}
-                factsReady={factsReady}
-              />
-              <section className="rail-card">
-                <PageViewsChart points={pageviews} />
-              </section>
-            </aside>
           </div>
         </main>
         }/>
